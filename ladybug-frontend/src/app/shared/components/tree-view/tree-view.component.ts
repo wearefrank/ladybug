@@ -206,6 +206,7 @@ class ScrollBox {
 
 // What the tree view can do depends on whether it currently shows a tree.
 interface TreeViewState {
+  readonly name: 'Uninitialized' | 'Initialized';
   // The node to render, or null when there is nothing to render.
   readonly root: TreeViewNode | null;
   // Returns the state that shows the tree of the command.
@@ -231,6 +232,7 @@ interface TreeViewState {
 // No tree, because no tree has been shown yet or because it was cleared.
 class Uninitialized implements TreeViewState {
   readonly root = null;
+  readonly name = 'Uninitialized';
 
   show(command: TreeViewShowCommand): Initialized {
     // An update without a previous tree acts like 'new'.
@@ -272,6 +274,7 @@ class Uninitialized implements TreeViewState {
 // - Exactly one node is selected.
 // - All ancestors of the selected node are expanded.
 class Initialized implements TreeViewState {
+  readonly name = 'Initialized';
   // Use StateInitializedBuilder to create an instance.
   constructor(
     readonly root: TreeViewNode,
@@ -478,20 +481,21 @@ export class TreeViewComponent implements OnChanges, OnDestroy {
   private execute(command: TreeViewCommand): void {
     switch (command.command) {
       case 'new': {
-        const next = this.state.show(command);
-        this.state = next;
-        this.nodeSelected.emit(next.selectedKey);
-        // A different report: start at the top, not at the scroll
-        // position of the previous report.
-        this.afterRender(() => this.scrollBox.scrollToTop());
+        this.handleNew(command);
         break;
       }
       case 'update': {
-        const before = this.selectedNodePosition();
-        const next = this.state.show(command);
-        this.state = next;
-        this.nodeSelected.emit(next.selectedKey);
-        this.afterRender(() => this.keepSelectedNodeInPlace(before));
+        switch (this.state.name) {
+          // We lost a 'new' command. Let 'update' act like 'new'.
+          case 'Uninitialized': {
+            this.handleNew(command);
+            break;
+          }
+          case 'Initialized': {
+            this.handleUpdate(command);
+            break;
+          }
+        }
         break;
       }
       case 'expandAll': {
@@ -517,6 +521,23 @@ export class TreeViewComponent implements OnChanges, OnDestroy {
         break;
       }
     }
+  }
+
+  private handleNew(command: TreeViewShowCommand): void {
+    const next = this.state.show(command);
+    this.state = next;
+    this.nodeSelected.emit(next.selectedKey);
+    // A different report: start at the top, not at the scroll
+    // position of the previous report.
+    this.afterRender(() => this.scrollBox.scrollToTop());
+  }
+
+  private handleUpdate(command: TreeViewShowCommand): void {
+    const before = this.selectedNodePosition();
+    const next = this.state.show(command);
+    this.state = next;
+    this.nodeSelected.emit(next.selectedKey);
+    this.afterRender(() => this.keepSelectedNodeInPlace(before));
   }
 
   private emitIfSelected(key: string | null): void {
