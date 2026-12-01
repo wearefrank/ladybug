@@ -16,7 +16,11 @@
 package org.wearefrank.ladybug;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.sql.DataSource;
 
@@ -245,6 +249,25 @@ public class Config {
 		// "application" as metadata name from a view when not relevant.
 		metadataNames.add("application");
 		return metadataNames;
+	}
+
+	// Users can override bean metadataNames (e.g. in a Spring XML configuration). Ladybug doesn't work when some
+	// mandatory metadata names are missing, hence Ladybug uses this bean which adds them when they are missing
+	@Produces
+	@Singleton
+	@CorrectedMetadataNames
+	@Bean
+	@Scope("singleton")
+	List<String> correctedMetadataNames(@Qualifier("metadataNames") List<String> userDefinedMetadataNames) {
+		Set<String> userDefinedMetadataNamesSet = new HashSet<>(userDefinedMetadataNames);
+		Set<String> omittedMandatoryMetadataNamesSet = new HashSet<>(Arrays.asList("storageId", "name", "status", "application"));
+		omittedMandatoryMetadataNamesSet.removeAll(userDefinedMetadataNamesSet);
+		List<String> metadataNamesToAdd = new ArrayList<>(omittedMandatoryMetadataNamesSet);
+		Collections.sort(metadataNamesToAdd);
+		List<String> result = new ArrayList<>();
+		result.addAll(userDefinedMetadataNames);
+		result.addAll(metadataNamesToAdd);
+		return result;
 	}
 
 	@Produces
