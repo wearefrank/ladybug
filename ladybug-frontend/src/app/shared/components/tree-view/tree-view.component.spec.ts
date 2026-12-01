@@ -683,6 +683,7 @@ describe('TreeViewComponent', () => {
       send({ command: 'new', node: groupedTree() });
       clickSelect('last0');
       scrollUserTo('last0', 60);
+      // Does not collapse 'last' because it is an ancestor of the selected node.
       send({ command: 'collapseAll' });
       expect(isExpanded('group0')).toBeFalse();
       expectOffset('last0', 60);
