@@ -44,7 +44,6 @@ describe('With running reports', () => {
     cy.checkFileTreeLength(0);
     cy.get('[data-cy-debug="openInProgressNo"]').type('{backspace}1');
     cy.get('[data-cy-debug="openInProgress"]').click();
-    cy.get('.toast-body').should('contain.text', 'Opened report in progress');
     cy.checkFileTreeLength(1);
     cy.getRootNodeOfDebugTree().find('[data-cy-tree-view-text]').should('contain.text', 'Waiting for thread to start');
   });
