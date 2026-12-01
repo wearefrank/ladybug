@@ -27,9 +27,7 @@ describe('Scrolling of the debug tree when the view changes', () => {
     cy.checkShownNodeWithTextSelected(VISIBLE_CHECKPOINT, 0, true);
     // The checkpoint is about 150 rows below the top of the tree, so the
     // tree is scrolled down.
-    cy.get(DEBUG_TREE).then((tree) => {
-      tree[0].scrollTop += offsetOfVisibleCheckpoint(tree[0]) - OFFSET;
-    });
+    cy.get(DEBUG_TREE).then((tree) => scrollVisibleCheckpointToOffset(tree));
     cy.get(DEBUG_TREE).invoke('scrollTop').should('be.greaterThan', 0);
     visibleCheckpointShouldBeAt(OFFSET);
 
@@ -57,6 +55,15 @@ describe('Scrolling of the debug tree when the view changes', () => {
     });
   });
 });
+
+// Example: Say the offset of visible checkpoint is now 50 instead of 100 (== OFFSET).
+// This means the visible checkpoint is too high on the screen.
+// The right-hand-side of the expression below is -50. The amount of pixels scrolled
+// away above the top is reduced by 50. Less content is moved away so more content
+// is in the shown viewport. The existing contents moves down by 50 as intended.
+function scrollVisibleCheckpointToOffset(tree: JQuery<HTMLElement>) {
+  tree[0].scrollTop += offsetOfVisibleCheckpoint(tree[0]) - OFFSET;
+}
 
 // Retries until the checkpoint that all views show is at the expected
 // distance from the top of the visible part of the debug tree.
