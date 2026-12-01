@@ -46,7 +46,6 @@ export class DebugReportComponent implements ReportComponentCallback, OnInit, On
 
   // The user closed the report.
   closeEntireTree(): void {
-    this.clearTree();
     this.treeState.closeReport();
   }
 
