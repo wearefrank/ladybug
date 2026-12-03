@@ -87,11 +87,11 @@
 
     <spring.version>6.2.19</spring.version>
     <spring.security.version>6.5.9</spring.security.version>
-    <cxf.version>4.2.3</cxf.version>
+    <cxf.version>4.2.4</cxf.version>
     <spring.boot.version>3.5.4</spring.boot.version>
     <jackson.version>2.21.2</jackson.version>
     <opentelemetry.version>1.62.0</opentelemetry.version>
-    <logback.version>1.6.3</logback.version>
+    <logback.version>1.6.8</logback.version>
     <janino.version>3.1.12</janino.version>
   </properties>
 
@@ -254,7 +254,7 @@
       <dependency>
         <groupId>commons-codec</groupId>
         <artifactId>commons-codec</artifactId>
-        <version>1.17.0</version>
+        <version>1.23.0</version>
       </dependency>
       <dependency>
         <groupId>com.google.protobuf</groupId>
@@ -547,7 +547,7 @@
         <plugin>
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>flatten-maven-plugin</artifactId>
-          <version>1.9.0</version>
+          <version>1.10.0</version>
           <configuration>
             <updatePomFile>true</updatePomFile>
             <flattenMode>resolveCiFriendliesOnly</flattenMode>
