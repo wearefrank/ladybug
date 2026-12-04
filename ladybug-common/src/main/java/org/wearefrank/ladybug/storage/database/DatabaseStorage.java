@@ -50,7 +50,6 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.SneakyThrows;
 import org.wearefrank.ladybug.Config;
-import org.wearefrank.ladybug.CorrectedMetadataNames;
 import org.wearefrank.ladybug.MetadataExtractor;
 import org.wearefrank.ladybug.MetadataFieldExtractor;
 import org.wearefrank.ladybug.Report;
@@ -89,7 +88,7 @@ public class DatabaseStorage implements Storage {
 	private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
 	protected @Setter @Getter String name;
 	protected @Setter String table;
-	protected @Setter @Inject @CorrectedMetadataNames @Resource(name="correctedMetadataNames") List<String> metadataNames; // Used as column names in this storage
+	protected @Setter @Inject @Resource(name="metadataNames") List<String> metadataNames; // Used as column names in this storage
 	protected @Setter String storageIdColumn;
 	protected @Setter String endTimeColumn;
 	protected @Setter List<String> bigValueColumns; // Columns for which to limit the number of retrieved characters to 100

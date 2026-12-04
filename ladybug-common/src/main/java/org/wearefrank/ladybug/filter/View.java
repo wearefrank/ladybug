@@ -30,7 +30,6 @@ import jakarta.inject.Inject;
 import lombok.Getter;
 import lombok.Setter;
 import org.wearefrank.ladybug.Checkpoint;
-import org.wearefrank.ladybug.CorrectedMetadataNames;
 import org.wearefrank.ladybug.MetadataExtractor;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
@@ -47,7 +46,7 @@ public class View implements BeanParent {
 	protected String name;
 	protected String nodeLinkStrategy;
 	private @Setter @Getter @Inject @Autowired Storage debugStorage;
-	private @Setter @Inject @CorrectedMetadataNames @Resource(name="correctedMetadataNames") List<String> metadataNames;
+	private @Setter @Inject @Resource(name="metadataNames") List<String> metadataNames;
 	// No autowired annotation here, otherwise we would have a circular dependency.
 	// This member variable is instantiated by class TestTool.
 	private @Setter TestTool testTool;
