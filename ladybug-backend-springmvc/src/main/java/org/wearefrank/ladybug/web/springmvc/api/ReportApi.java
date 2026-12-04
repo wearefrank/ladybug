@@ -36,7 +36,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.util.ExportResult;
 import org.wearefrank.ladybug.web.common.HttpBadRequestException;
@@ -167,7 +166,7 @@ public class ReportApi {
 											@PathVariable("firstStorageId") int firstStorageId,
 											@PathVariable("secondStorage") String secondStorageName,
 											@PathVariable("secondStorageId") int secondStorageId,
-											@RequestParam(name = "linkMethod") LinkMethodType linkMethod) {
+											@RequestParam(name = "linkMethod", required = false) String linkMethod) {
 		try {
 			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod);
 			return ResponseEntity.ok(result);

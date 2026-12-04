@@ -243,9 +243,15 @@ public class ReportApiImpl {
 	 */
 	public ReportComparison compareReports(String firstStorageName, int firstStorageId,
 										   String secondStorageName, int secondStorageId,
-										   LinkMethodType linkMethod) throws HttpBadRequestException, HttpNotFoundException {
-		if (linkMethod == null) {
+										   String linkMethodName) throws HttpBadRequestException, HttpNotFoundException {
+		if (linkMethodName == null) {
 			throw new HttpBadRequestException("No link method provided");
+		}
+		LinkMethodType linkMethod;
+		try {
+			linkMethod = LinkMethodType.valueOf(linkMethodName);
+		} catch (IllegalArgumentException e) {
+			throw new HttpBadRequestException("Invalid link method [" + linkMethodName + "]");
 		}
 		Report firstReport = getReportForComparison(firstStorageName, firstStorageId);
 		Report secondReport = getReportForComparison(secondStorageName, secondStorageId);

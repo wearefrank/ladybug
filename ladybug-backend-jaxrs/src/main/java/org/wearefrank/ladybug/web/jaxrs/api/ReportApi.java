@@ -42,7 +42,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.Setter;
-import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
 import org.wearefrank.ladybug.extensions.CustomReportAction;
@@ -190,7 +189,7 @@ public class ReportApi extends ApiBase {
 								   @PathParam("firstStorageId") int firstStorageId,
 								   @PathParam("secondStorage") String secondStorageName,
 								   @PathParam("secondStorageId") int secondStorageId,
-								   @QueryParam("linkMethod") LinkMethodType linkMethod) {
+								   @QueryParam("linkMethod") String linkMethod) {
 		try {
 			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod);
 			return Response.ok(result).build();
