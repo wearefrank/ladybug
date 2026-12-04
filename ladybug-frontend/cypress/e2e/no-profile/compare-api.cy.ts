@@ -129,12 +129,104 @@ describe('Test api that compares reports', () => {
     expect(secondReport.name).to.equal('Compare link methods');
     expect(secondReport.children[0].message).to.equal('Second report');
   }
+});
 
-  function checkLinks(response: Cypress.Response<any>, expected: number[][]): void {
-    const actual = response.body.links.map((link: any) => [link.firstCheckpointId, link.secondCheckpointId]);
-    expect(actual).to.deep.equal(expected);
+// The view selects the checkpoints of the returned reports, but the links are calculated
+// from all checkpoints. Both reports are created by index.jsp and have these checkpoints:
+//
+// 0 Startpoint Hide a checkpoint in blackbox view
+// 1 Infopoint Hide this checkpoint                  (omitted by view Black box)
+// 2 Infopoint This checkpoint should be visible
+// 3 Endpoint Hide a checkpoint in blackbox view
+describe('Test api that compares reports with a view', () => {
+  let firstStorageId: number;
+  let secondStorageId: number;
+
+  before(() => {
+    cy.resetApp();
+    createReport('Hide a checkpoint in blackbox view');
+    createReport('Hide a checkpoint in blackbox view');
+    cy.request(`${apiUrl()}/metadata/Debug?metadataNames=storageId&metadataNames=name`).then((response) => {
+      expect(response.status).to.equal(200);
+      expect(response.body).to.have.length(2);
+      firstStorageId = Number(response.body[0].storageId);
+      secondStorageId = Number(response.body[1].storageId);
+    });
+  });
+
+  after(() => {
+    cy.resetApp();
+  });
+
+  it('When no view is given then all checkpoints are returned', () => {
+    cy.request(compareUrl()).then((response) => {
+      expect(response.status).to.equal(200);
+      expect(shownCheckpointIndexes(response.body.firstReport, firstStorageId)).to.deep.equal([0, 1, 2, 3]);
+      expect(shownCheckpointIndexes(response.body.secondReport, secondStorageId)).to.deep.equal([0, 1, 2, 3]);
+      checkLinks(response, [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+        [3, 3],
+      ]);
+    });
+  });
+
+  it('When a view is given then checkpoints omitted by the view are not returned but can be linked', () => {
+    cy.request(`${compareUrl()}&view=${encodeURIComponent('Black box')}`).then((response) => {
+      expect(response.status).to.equal(200);
+      expect(shownCheckpointIndexes(response.body.firstReport, firstStorageId)).to.deep.equal([0, 2, 3]);
+      expect(shownCheckpointIndexes(response.body.secondReport, secondStorageId)).to.deep.equal([0, 2, 3]);
+      expect(shownCheckpointNames(response.body.firstReport)).not.to.include('Hide this checkpoint');
+      expect(shownCheckpointNames(response.body.secondReport)).not.to.include('Hide this checkpoint');
+      checkLinks(response, [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+        [3, 3],
+      ]);
+    });
+  });
+
+  it('When view does not exist then not found is returned', () => {
+    cy.request({
+      url: `${compareUrl()}&view=NonExistingView`,
+      failOnStatusCode: false,
+    }).then((response) => {
+      expect(response.status).to.equal(404);
+    });
+  });
+
+  function compareUrl(): string {
+    return `${apiUrl()}/report/compare/Debug/${firstStorageId}/Debug/${secondStorageId}?linkMethod=CHECKPOINT_NR`;
+  }
+
+  // Checkpoint uids have the form <storageId>#<index>.
+  function shownCheckpointIndexes(shownReport: any, storageId: number): number[] {
+    return flattenCheckpoints(shownReport).map((checkpoint: any) => {
+      const [uidStorageId, index] = checkpoint.uid.split('#');
+      expect(Number(uidStorageId)).to.equal(storageId);
+      return Number(index);
+    });
+  }
+
+  function shownCheckpointNames(shownReport: any): string[] {
+    return flattenCheckpoints(shownReport).map((checkpoint: any) => checkpoint.name);
   }
 });
+
+function flattenCheckpoints(node: any): any[] {
+  const result: any[] = [];
+  for (const child of node.children ?? []) {
+    result.push(child, ...flattenCheckpoints(child));
+  }
+  return result;
+}
+
+function checkLinks(response: Cypress.Response<any>, expected: number[][]): void {
+  const actual = response.body.links.map((link: any) => [link.firstCheckpointId, link.secondCheckpointId]);
+  expect(actual).to.deep.equal(expected);
+}
 
 function apiUrl(): string {
   return `${Cypress.expose('backendServer')}/ladybug/api`;

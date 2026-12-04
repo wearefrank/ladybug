@@ -233,6 +233,10 @@ public class ReportApiImpl {
 	 * The links are calculated by iterating over the checkpoints of the first report. For each checkpoint
 	 * the link method is applied to find the corresponding checkpoint of the second report. A checkpoint
 	 * id is the index of the checkpoint in the list of checkpoints of its report.
+	 * <p>
+	 * When a view is given, it determines which checkpoints are kept when the reports are converted to
+	 * {@link ShownReport} objects. The links are always calculated from all checkpoints, so they may
+	 * contain checkpoint ids of checkpoints that are not in the returned reports.
 	 *
 	 * @param firstStorageName  Name of the storage of the first report.
 	 * @param firstStorageId    Storage id of the first report.
@@ -240,11 +244,13 @@ public class ReportApiImpl {
 	 * @param secondStorageId   Storage id of the second report.
 	 * @param linkMethodName    Name of a {@link LinkMethodType} value: how to find the checkpoint of the second report
 	 *                          corresponding to a checkpoint of the first report.
+	 * @param viewName          Optional name of the view that selects the checkpoints of the returned reports. When
+	 *                          null or blank, all checkpoints are kept.
 	 * @return The two reports and the links between their checkpoints.
 	 */
 	public ReportComparison compareReports(String firstStorageName, int firstStorageId,
 										   String secondStorageName, int secondStorageId,
-										   String linkMethodName) throws HttpBadRequestException, HttpNotFoundException {
+										   String linkMethodName, String viewName) throws HttpBadRequestException, HttpNotFoundException {
 		if (linkMethodName == null) {
 			throw new HttpBadRequestException("No link method provided");
 		}
@@ -253,6 +259,14 @@ public class ReportApiImpl {
 			linkMethod = LinkMethodType.valueOf(linkMethodName);
 		} catch (IllegalArgumentException e) {
 			throw new HttpBadRequestException("Invalid link method [" + linkMethodName + "]");
+		}
+		View view = null;
+		if (StringUtils.isNotBlank(viewName)) {
+			try {
+				view = views.getViewByName(viewName);
+			} catch (IllegalArgumentException e) {
+				throw new HttpNotFoundException("Could not find view [" + viewName + "]", e);
+			}
 		}
 		Report firstReport = getReportForComparison(firstStorageName, firstStorageId);
 		Report secondReport = getReportForComparison(secondStorageName, secondStorageId);
@@ -267,10 +281,14 @@ public class ReportApiImpl {
 			}
 		}
 		ReportComparison result = new ReportComparison();
-		result.setFirstReport(shownReportBuilder.transform(firstReport));
-		result.setSecondReport(shownReportBuilder.transform(secondReport));
+		result.setFirstReport(toShownReport(firstReport, view));
+		result.setSecondReport(toShownReport(secondReport, view));
 		result.setLinks(links);
 		return result;
+	}
+
+	private ShownReport toShownReport(Report report, View view) {
+		return view == null ? shownReportBuilder.transform(report) : shownReportBuilder.transform(report, view);
 	}
 
 	private Report getReportForComparison(String storageName, int storageId) throws HttpNotFoundException {
