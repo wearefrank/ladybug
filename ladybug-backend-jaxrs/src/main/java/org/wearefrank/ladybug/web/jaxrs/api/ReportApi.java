@@ -42,6 +42,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.Setter;
+import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
 import org.wearefrank.ladybug.extensions.CustomReportAction;
@@ -55,6 +56,7 @@ import org.wearefrank.ladybug.web.common.HttpNotFoundException;
 import org.wearefrank.ladybug.web.common.HttpNotImplementedException;
 import org.wearefrank.ladybug.web.common.ReportApiImpl;
 import org.wearefrank.ladybug.web.common.ReportUpdateRequest;
+import org.wearefrank.ladybug.web.common.shownreport.ReportComparison;
 import org.wearefrank.ladybug.web.common.shownreport.ShownReport;
 
 @Path("/" + Constants.LADYBUG_API_PATH + "/report")
@@ -166,6 +168,34 @@ public class ReportApi extends ApiBase {
 		try {
 			Map<Integer, Map<String, Object>> result = delegate.getReportsForView(storageName, viewName, storageIds, globalTransformer);
 			return Response.ok(result).build();
+		} catch(HttpNotFoundException e) {
+			return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
+		}
+	}
+
+	/**
+	 * Compares two reports. Returns both reports and the links between their checkpoints.
+	 *
+	 * @param firstStorageName Name of the storage of the first report.
+	 * @param firstStorageId Storage id of the first report.
+	 * @param secondStorageName Name of the storage of the second report.
+	 * @param secondStorageId Storage id of the second report.
+	 * @param linkMethod Link method used to find the checkpoint of the second report that corresponds to a checkpoint of the first report.
+	 * @return A response containing a serialized ReportComparison object.
+	 */
+	@GET
+	@Path("/compare/{firstStorage}/{firstStorageId}/{secondStorage}/{secondStorageId}")
+	@Produces(MediaType.APPLICATION_JSON)
+	public Response compareReports(@PathParam("firstStorage") String firstStorageName,
+								   @PathParam("firstStorageId") int firstStorageId,
+								   @PathParam("secondStorage") String secondStorageName,
+								   @PathParam("secondStorageId") int secondStorageId,
+								   @QueryParam("linkMethod") LinkMethodType linkMethod) {
+		try {
+			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod);
+			return Response.ok(result).build();
+		} catch(HttpBadRequestException e) {
+			return Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build();
 		} catch(HttpNotFoundException e) {
 			return Response.status(Response.Status.NOT_FOUND).entity(e.getMessage()).build();
 		}
