@@ -219,6 +219,9 @@ public class Config {
 		return storage;
 	}
 
+	// This bean can be overridden by custom Spring logic on the classpath. The resulting
+	// value is modified by bean "ladybugMetadataNamesBeanPostProcessor", see comment
+	// there.
 	@Produces
 	@Singleton
 	@DefaultBean
