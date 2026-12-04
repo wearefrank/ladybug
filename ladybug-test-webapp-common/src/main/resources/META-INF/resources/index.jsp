@@ -175,6 +175,30 @@
 	if (reportName.equals(createReportAction)) {
 		ComplexReports.fillComplexErrorReport(correlationId, reportName, testTool);
 	}
+	// The following two reports link differently for each link method. Both have
+	// the same name for the first startpoint so that link method PATH_AND_TYPE
+	// can find the corresponding checkpoints.
+	reportNames.add(reportName = "Compare link methods first report");
+	if (reportName.equals(createReportAction)) {
+		String name = "Compare link methods";
+		testTool.startpoint(correlationId, null, name, "First report");
+		testTool.infopoint(correlationId, null, "Info", "Info outside pipe");
+		testTool.startpoint(correlationId, null, "Pipe", "Pipe input");
+		testTool.infopoint(correlationId, null, "Info", "Info inside pipe");
+		testTool.endpoint(correlationId, null, "Pipe", "Pipe output");
+		testTool.infopoint(correlationId, null, "Extra info", "Only in first report");
+		testTool.endpoint(correlationId, null, name, "First report");
+	}
+	reportNames.add(reportName = "Compare link methods second report");
+	if (reportName.equals(createReportAction)) {
+		String name = "Compare link methods";
+		testTool.startpoint(correlationId, null, name, "Second report");
+		testTool.startpoint(correlationId, null, "Pipe", "Pipe input");
+		testTool.infopoint(correlationId, null, "Info", "Info inside pipe");
+		testTool.endpoint(correlationId, null, "Pipe", "Pipe output");
+		testTool.infopoint(correlationId, null, "Info", "Info outside pipe");
+		testTool.endpoint(correlationId, null, name, "Second report");
+	}
 	reportNames.add(reportName = "Add report without stub strategy and without link method");
 	if (reportName.equals(createReportAction)) {
 		Report report = new Report();

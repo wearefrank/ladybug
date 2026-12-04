@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.wearefrank.ladybug.Checkpoint;
+import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.MetadataExtractor;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
@@ -41,6 +42,8 @@ import org.wearefrank.ladybug.transform.ReportXmlTransformer;
 import org.wearefrank.ladybug.util.Export;
 import org.wearefrank.ladybug.util.ExportResult;
 import org.wearefrank.ladybug.util.ReportSummaryChoice;
+import org.wearefrank.ladybug.web.common.shownreport.ComparisonLink;
+import org.wearefrank.ladybug.web.common.shownreport.ReportComparison;
 import org.wearefrank.ladybug.web.common.shownreport.ShownReport;
 import org.wearefrank.ladybug.web.common.shownreport.ShownReportBuilder;
 
@@ -223,6 +226,68 @@ public class ReportApiImpl {
 		} catch (Exception e) {
 			throw new HttpNotFoundException("Exception while getting report [" + storageIds + "] from storage [" + storageName + "] - detailed error message - " + e + Arrays.toString(e.getStackTrace()), e);
 		}
+	}
+
+	/**
+	 * Compare two reports. Both reports are returned, together with the links between their checkpoints.
+	 * The links are calculated by iterating over the checkpoints of the first report. For each checkpoint
+	 * the link method is applied to find the corresponding checkpoint of the second report. A checkpoint
+	 * id is the index of the checkpoint in the list of checkpoints of its report.
+	 *
+	 * @param firstStorageName  Name of the storage of the first report.
+	 * @param firstStorageId    Storage id of the first report.
+	 * @param secondStorageName Name of the storage of the second report.
+	 * @param secondStorageId   Storage id of the second report.
+	 * @param linkMethodName    Name of a {@link LinkMethodType} value: how to find the checkpoint of the second report
+	 *                          corresponding to a checkpoint of the first report.
+	 * @return The two reports and the links between their checkpoints.
+	 */
+	public ReportComparison compareReports(String firstStorageName, int firstStorageId,
+										   String secondStorageName, int secondStorageId,
+										   String linkMethodName) throws HttpBadRequestException, HttpNotFoundException {
+		if (linkMethodName == null) {
+			throw new HttpBadRequestException("No link method provided");
+		}
+		LinkMethodType linkMethod;
+		try {
+			linkMethod = LinkMethodType.valueOf(linkMethodName);
+		} catch (IllegalArgumentException e) {
+			throw new HttpBadRequestException("Invalid link method [" + linkMethodName + "]");
+		}
+		Report firstReport = getReportForComparison(firstStorageName, firstStorageId);
+		Report secondReport = getReportForComparison(secondStorageName, secondStorageId);
+		List<ComparisonLink> links = new ArrayList<>();
+		for (Checkpoint firstCheckpoint : firstReport.getCheckpoints()) {
+			Checkpoint secondCheckpoint = secondReport.getCheckpoint(firstCheckpoint, linkMethod.toString());
+			if (secondCheckpoint != null) {
+				ComparisonLink link = new ComparisonLink();
+				link.setFirstCheckpointId(firstCheckpoint.getIndex());
+				link.setSecondCheckpointId(secondCheckpoint.getIndex());
+				links.add(link);
+			}
+		}
+		ReportComparison result = new ReportComparison();
+		result.setFirstReport(shownReportBuilder.transform(firstReport));
+		result.setSecondReport(shownReportBuilder.transform(secondReport));
+		result.setLinks(links);
+		return result;
+	}
+
+	private Report getReportForComparison(String storageName, int storageId) throws HttpNotFoundException {
+		Storage storage = testTool.getStorage(storageName);
+		if (storage == null) {
+			throw new HttpNotFoundException("Could not find storage [" + storageName + "]");
+		}
+		Report report;
+		try {
+			report = getReport(storage, storageId);
+		} catch (StorageException e) {
+			throw new HttpNotFoundException("Exception while getting report [" + storageId + "] from storage [" + storageName + "]", e);
+		}
+		if (report == null) {
+			throw new HttpNotFoundException("Could not find report with storage id [" + storageId + "] in storage [" + storageName + "]");
+		}
+		return report;
 	}
 
 	public void deleteReport(String storageName, List<Integer> storageIds) throws HttpNotFoundException, HttpNotImplementedException, HttpInternalServerErrorException {
