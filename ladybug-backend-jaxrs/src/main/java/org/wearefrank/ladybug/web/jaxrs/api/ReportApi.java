@@ -180,6 +180,8 @@ public class ReportApi extends ApiBase {
 	 * @param secondStorageName Name of the storage of the second report.
 	 * @param secondStorageId Storage id of the second report.
 	 * @param linkMethod Link method used to find the checkpoint of the second report that corresponds to a checkpoint of the first report.
+	 * @param viewName Optional name of the view that selects the checkpoints of the returned reports. The links
+	 *                 may refer to checkpoints that are omitted by the view.
 	 * @return A response containing a serialized ReportComparison object.
 	 */
 	@GET
@@ -189,9 +191,10 @@ public class ReportApi extends ApiBase {
 								   @PathParam("firstStorageId") int firstStorageId,
 								   @PathParam("secondStorage") String secondStorageName,
 								   @PathParam("secondStorageId") int secondStorageId,
-								   @QueryParam("linkMethod") String linkMethod) {
+								   @QueryParam("linkMethod") String linkMethod,
+								   @QueryParam("view") String viewName) {
 		try {
-			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod);
+			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod, viewName);
 			return Response.ok(result).build();
 		} catch(HttpBadRequestException e) {
 			return Response.status(Response.Status.BAD_REQUEST).entity(e.getMessage()).build();
