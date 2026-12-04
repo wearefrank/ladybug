@@ -238,7 +238,8 @@ public class ReportApiImpl {
 	 * @param firstStorageId    Storage id of the first report.
 	 * @param secondStorageName Name of the storage of the second report.
 	 * @param secondStorageId   Storage id of the second report.
-	 * @param linkMethod        How to find the checkpoint of the second report corresponding to a checkpoint of the first report.
+	 * @param linkMethodName    Name of a {@link LinkMethodType} value: how to find the checkpoint of the second report
+	 *                          corresponding to a checkpoint of the first report.
 	 * @return The two reports and the links between their checkpoints.
 	 */
 	public ReportComparison compareReports(String firstStorageName, int firstStorageId,
