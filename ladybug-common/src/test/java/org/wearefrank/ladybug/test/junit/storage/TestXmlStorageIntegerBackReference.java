@@ -42,7 +42,9 @@ import org.wearefrank.ladybug.storage.xml.XmlStorage;
  * so the storageId is never set and XmlStorage assigns a temporary negative storage id that changes as soon as a
  * file is deleted.
  * <p>
- * Both tests describe the correct behavior and fail as long as the bug is present.
+ * The first two tests describe the correct behavior and fail as long as the bug is present. The third test checks
+ * that a report stored in an empty XmlStorage gets the initial storage id 1000000, which XmlStorage uses to reserve
+ * lower storage ids for human editable report xml.
  */
 public class TestXmlStorageIntegerBackReference {
 	private static final String RESOURCE_FOLDER = "/org/wearefrank/ladybug/test/junit/storage/xml/";
@@ -84,6 +86,21 @@ public class TestXmlStorageIntegerBackReference {
 		try (var remainingFiles = Files.list(reportsFolder)) {
 			assertEquals(List.of(), remainingFiles.map(p -> p.getFileName().toString()).toList());
 		}
+	}
+
+	@Test
+	public void reportStoredInEmptyStorageGetsInitialStorageIdThatSurvivesReading() throws Exception {
+		copyResource(REPORT);
+		Report report = storage.getReport(storage.getStorageIds().get(0));
+		storage.clear();
+		storage.store(report);
+		assertEquals(1000000, report.getStorageId());
+		// A new instance has nothing cached and reads the report xml from file
+		XmlStorage otherStorage = new XmlStorage();
+		otherStorage.setName("OtherXmlTestStorage");
+		otherStorage.setReportsFolder(reportsFolder.toAbsolutePath().toString());
+		otherStorage.init();
+		assertEquals(List.of(1000000), otherStorage.getStorageIds());
 	}
 
 	private void copyResource(String fileName) throws IOException {

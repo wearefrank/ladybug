@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.beans.Introspector;
+import java.beans.PropertyDescriptor;
 import java.beans.XMLEncoder;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -322,7 +324,77 @@ public class TestSafeClasses {
 		SafeClassesTestAccess.setChallengeMethodInvocations(true);
 		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Report\"><void property=\"testTool\"><null/></void></object>").isMethodCallBlocked());
 		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Report\"><void method=\"toXml\"/></object>").isMethodCallBlocked());
-		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Checkpoint\"><void method=\"getReport\"/></object>").isMethodCallBlocked());
+		// A getter that is not part of a persistent bean property
+		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Checkpoint\"><void method=\"getTypeAsString\"/></object>").isMethodCallBlocked());
+	}
+
+	@Test
+	public void valueCapturedWithGetterOfPersistentPropertyCanBeReferredTo() {
+		// This is how XMLEncoder writes a report with storage id 0: the cached Integer 0 is first returned by
+		// Checkpoint.getLevel() (level 0 is the default so it is not written as a value)
+		Result result = decode("<object class=\"org.wearefrank.ladybug.Report\" id=\"Report0\">"
+				+ "<void property=\"checkpoints\"><void method=\"add\"><object class=\"org.wearefrank.ladybug.Checkpoint\">"
+				+ "<void property=\"report\"><object idref=\"Report0\"/></void>"
+				+ "<void id=\"Integer0\" property=\"level\"/>"
+				+ "</object></void></void>"
+				+ "<void property=\"storageId\"><object idref=\"Integer0\"/></void>"
+				+ "</object>");
+		assertFalse(result.exceptions.toString(), result.isBlocked());
+		assertEquals(Integer.valueOf(0), ((Report) result.value).getStorageId());
+	}
+
+	@Test
+	public void methodsInheritedFromObjectAreBlocked() {
+		SafeClassesTestAccess.setChallengeMethodInvocations(true);
+		for (String className : List.of("org.wearefrank.ladybug.Report", "org.wearefrank.ladybug.Checkpoint")) {
+			for (String method : List.of("toString", "hashCode", "notify", "notifyAll", "wait")) {
+				assertTrue(className + "." + method + "()", decode("<object class=\"" + className + "\">"
+						+ "<void method=\"" + method + "\"/></object>").isMethodCallBlocked());
+			}
+			assertTrue(className + ".equals()", decode("<object class=\"" + className + "\">"
+					+ "<void method=\"equals\"><null/></void></object>").isMethodCallBlocked());
+		}
+	}
+
+	// Report and Checkpoint have no superclass other than Object. These classes show what happens when a superclass
+	// with bean properties is introduced
+	public static class SuperclassWithBeanProperty {
+		private String inherited;
+
+		public String getInherited() {
+			return inherited;
+		}
+
+		public void setInherited(String inherited) {
+			this.inherited = inherited;
+		}
+	}
+
+	public static class ClassWithInheritedBeanProperty extends SuperclassWithBeanProperty {
+		private String declared;
+
+		public String getDeclared() {
+			return declared;
+		}
+
+		public void setDeclared(String declared) {
+			this.declared = declared;
+		}
+	}
+
+	@Test
+	public void getterAndSetterOfInheritedPropertyAreBlocked() throws Exception {
+		// Make sure the test is meaningful: Introspector does report the inherited property
+		List<String> propertyNames = new ArrayList<>();
+		for (PropertyDescriptor property : Introspector.getBeanInfo(ClassWithInheritedBeanProperty.class).getPropertyDescriptors()) {
+			propertyNames.add(property.getName());
+		}
+		assertTrue(propertyNames.toString(), propertyNames.contains("inherited"));
+
+		assertTrue(SafeClassesTestAccess.isAllowedAsLadybugClass(ClassWithInheritedBeanProperty.class, "getDeclared"));
+		assertTrue(SafeClassesTestAccess.isAllowedAsLadybugClass(ClassWithInheritedBeanProperty.class, "setDeclared", "value"));
+		assertFalse(SafeClassesTestAccess.isAllowedAsLadybugClass(ClassWithInheritedBeanProperty.class, "getInherited"));
+		assertFalse(SafeClassesTestAccess.isAllowedAsLadybugClass(ClassWithInheritedBeanProperty.class, "setInherited", "value"));
 	}
 
 	@Test
