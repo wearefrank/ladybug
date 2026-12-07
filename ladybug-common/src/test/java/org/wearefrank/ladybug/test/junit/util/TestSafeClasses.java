@@ -320,7 +320,7 @@ public class TestSafeClasses {
 	}
 
 	@Test
-	public void transientPropertiesAndOtherMethodsOfReportAreBlocked() {
+	public void transientPropertiesAndOtherMethodsOfReportAndCheckpointAreBlocked() {
 		SafeClassesTestAccess.setChallengeMethodInvocations(true);
 		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Report\"><void property=\"testTool\"><null/></void></object>").isMethodCallBlocked());
 		assertTrue(decode("<object class=\"org.wearefrank.ladybug.Report\"><void method=\"toXml\"/></object>").isMethodCallBlocked());
