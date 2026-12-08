@@ -79,8 +79,19 @@ import org.wearefrank.ladybug.util.SpecialEncodings;
  * for wrapped collections, like unmodifiableMap(), are allowed too.</li>
  * <li>The Ladybug classes {@link Report} and {@link Checkpoint}. They can be instantiated and filled,
  * using the setters of their persistent bean properties, the properties that XMLEncoder writes.
- * The getters of their collection properties are allowed as well, because XMLEncoder may fill a
- * collection property by calling add() or put() on the result of the getter.</li>
+ * Only properties declared in the class itself are considered, not inherited ones.
+ * The getters of these properties are allowed as well. This is safe because all these getters only return the value
+ * of a field. For collection properties they need to be allowed
+ * because XMLEncoder may fill a collection property by
+ * calling add() or put() on the result of the getter. For scalar properties the getters also have to
+ * be allowed for the following reason. XMLEncoder uses "id" and "idref" attributes to reuse
+ * values that are the same instance. Integer.valueOf() caches small values, so an autoboxed Integer 0 is always
+ * the same instance. Consider for example how we have seen XMLEncoder encode a checkpoint and report
+ * (reusing integer value 0): {@code <void id="Integer0" property="level"/>}
+ * on a checkpoint and {@code <void property="storageId"><object idref="Integer0"/></void>} on the report.
+ * When this is parsed, {@code Checkpoint.getLevel()} is called and the result is stored in variable
+ * {@code Integer0}. The storage id of the report is then set to this value. Without allowing {@code getLevel()}
+ * the report could not be read.</li>
  * </ol>
  * All other method calls and all field access are blocked.
  * <p>
@@ -378,9 +389,10 @@ public final class SafeClasses {
 		}
 	}
 
-	private static class LadybugClass {
+	// Package-private for unit tests, see SafeClassesTestAccess in src/test
+	static class LadybugClass {
 		private final Map<String, Class<?>> setterParameterTypes = new HashMap<>();
-		private final Set<String> collectionGetters = new HashSet<>();
+		private final Set<String> getters = new HashSet<>();
 
 		LadybugClass(Class<?> clazz) {
 			try {
@@ -391,11 +403,13 @@ public final class SafeClasses {
 					if (getter == null || setter == null || Boolean.TRUE.equals(property.getValue("transient"))) {
 						continue;
 					}
-					setterParameterTypes.put(setter.getName(), setter.getParameterTypes()[0]);
-					Class<?> type = property.getPropertyType();
-					if (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type)) {
-						collectionGetters.add(getter.getName());
+					// Only allow methods of which we have checked that they are safe to call. A superclass that
+					// is introduced later on could add properties with methods that have side effects.
+					if (getter.getDeclaringClass() != clazz || setter.getDeclaringClass() != clazz) {
+						continue;
 					}
+					setterParameterTypes.put(setter.getName(), setter.getParameterTypes()[0]);
+					getters.add(getter.getName());
 				}
 			} catch (IntrospectionException e) {
 				throw new IllegalStateException("Could not introspect " + clazz.getName(), e);
@@ -404,7 +418,7 @@ public final class SafeClasses {
 
 		boolean isAllowed(String methodName, Object[] args) {
 			if (args.length == 0) {
-				return collectionGetters.contains(methodName);
+				return getters.contains(methodName);
 			}
 			if (args.length == 1 && setterParameterTypes.containsKey(methodName)) {
 				// Prevents that an overloaded method with the same name is chosen, like Checkpoint.setMessage(Object)
