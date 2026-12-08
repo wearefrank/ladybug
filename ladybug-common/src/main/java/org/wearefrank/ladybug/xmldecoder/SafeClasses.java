@@ -86,7 +86,8 @@ import org.wearefrank.ladybug.util.SpecialEncodings;
  * calling add() or put() on the result of the getter. For scalar properties the getters also have to
  * be allowed for the following reason. XMLEncoder uses "id" and "idref" attributes to reuse
  * values that are the same instance. Integer.valueOf() caches small values, so an autoboxed Integer 0 is always
- * the same instance. Consider this example: {@code <void id="Integer0" property="level"/>}
+ * the same instance. Consider for example how we have seen XMLEncoder encode a checkpoint and report
+ * (reusing integer value 0): {@code <void id="Integer0" property="level"/>}
  * on a checkpoint and {@code <void property="storageId"><object idref="Integer0"/></void>} on the report.
  * When this is parsed, {@code Checkpoint.getLevel()} is called and the result is stored in variable
  * {@code Integer0}. The storage id of the report is then set to this value. Without allowing {@code getLevel()}
