@@ -80,13 +80,17 @@ import org.wearefrank.ladybug.util.SpecialEncodings;
  * <li>The Ladybug classes {@link Report} and {@link Checkpoint}. They can be instantiated and filled,
  * using the setters of their persistent bean properties, the properties that XMLEncoder writes.
  * Only properties declared in the class itself are considered, not inherited ones.
- * The getters of these properties are allowed as well. XMLEncoder may fill a collection property by
- * calling add() or put() on the result of the getter. And XMLEncoder may call a getter only to capture the
- * object it returns, so that it can refer to that object later on with idref. For example, a report with
- * storage id 0 is written with {@code <void id="Integer0" property="level"/>} on a checkpoint and
- * {@code <void property="storageId"><object idref="Integer0"/></void>} on the report, because the cached
- * Integer 0 returned by Checkpoint.getLevel() is the same instance as the storage id. All these getters only
- * return the value of a field.</li>
+ * The getters of these properties are allowed as well. This is safe because all these getters only return the value
+ * of a field. For collection properties they need to be allowed
+ * because XMLEncoder may fill a collection property by
+ * calling add() or put() on the result of the getter. For scalar properties the getters also have to
+ * be allowed for the following reason. XMLEncoder uses "id" and "idref" attributes to reuse
+ * values that are the same instance. Integer.valueOf() caches small values, so an autoboxed Integer 0 is always
+ * the same instance. Consider this example: {@code <void id="Integer0" property="level"/>}
+ * on a checkpoint and {@code <void property="storageId"><object idref="Integer0"/></void>} on the report.
+ * When this is parsed, {@code Checkpoint.getLevel()} is called and the result is stored in variable
+ * {@code Integer0}. The storage id of the report is then set to this value. Without allowing {@code getLevel()}
+ * the report could not be read.</li>
  * </ol>
  * All other method calls and all field access are blocked.
  * <p>

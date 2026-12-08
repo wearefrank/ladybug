@@ -155,8 +155,9 @@ public class XmlStorage extends MemoryCrudStorage {
 
 	@Override
 	public void clear() throws StorageException {
-		// Don't look up the reports by storage id one at a time. A report xml file without a storage id gets a
-		// storage id while reading, and the next read after a file has been deleted can assign a different one
+		// Don't call getStorageIds() and then delete the reports one at a time by storage id. A report xml file
+		// without a storage id gets a negative storage id while reading, and the read after a file has been
+		// deleted can assign a different one.
 		for (Report report : new ArrayList<>(getReports().values())) {
 			deleteFile(report);
 		}
@@ -234,8 +235,10 @@ public class XmlStorage extends MemoryCrudStorage {
 						try {
 							Report report = readReportFromFile(file, storage);
 							if (report.getStorageId() != null && reports.containsKey(report.getStorageId())) {
-								// Versions of XmlStorage that started numbering at 0 instead of 1000000 could give
-								// two reports the same storage id
+								// Because of a bug, older versions of XmlStorage numbered reports that are not human
+								// editable from 0 instead of 1000000. Human editable reports also use low storage ids,
+								// so two reports can have the same storage id. Assign a temporary negative storage id
+								// to the second one to avoid the duplicate.
 								log.warn("Storage id [" + report.getStorageId() + "] of report [" + file.getPath()
 										+ "] is already used by another report, assigning a temporary storage id");
 								report.setStorageId(null);

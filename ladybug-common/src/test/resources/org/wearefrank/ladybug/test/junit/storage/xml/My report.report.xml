@@ -16,7 +16,8 @@
      <void property="type">
       <int>1</int>
      </void>
-     <!-- XMLEncoder captures the cached Integer 0 by calling Checkpoint.getLevel() ... -->
+     <!-- XMLEncoder captures the cached Integer 0 in variable Integer0 by calling Checkpoint.getLevel() ...
+          This does not set the level of the checkpoint - the default 0 is used. -->
      <void id="Integer0" property="level"/>
     </object>
    </void>
@@ -28,7 +29,7 @@
    <string>My report</string>
   </void>
   <void property="storageId">
-   <!-- ... and refers to it here, because storageId 0 is the same Integer instance -->
+   <!-- ... and here we refer to the captured variable "Integer0". -->
    <object idref="Integer0"/>
   </void>
  </object>
