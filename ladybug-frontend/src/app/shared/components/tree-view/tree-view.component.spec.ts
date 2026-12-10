@@ -78,6 +78,27 @@ function groupedTree(): TreeViewInputNode {
   return report([...groups, node('last', leaves('last', 50))]);
 }
 
+// The browser fires scroll events and calls ResizeObservers once per
+// frame. Waiting for two frames makes sure a whole frame has passed.
+async function nextFrame(): Promise<void> {
+  for (let frame = 0; frame < 2; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}
+
+// Removes the tree view from the document and inserts it again, like the
+// router does when the user switches to another tab and back.
+async function detachAndReattach(element: HTMLElement, whileDetached?: () => void): Promise<void> {
+  const placeholder = document.createComment('');
+  element.replaceWith(placeholder);
+  await nextFrame();
+  // The browser forgets the scroll position of a removed element.
+  expect(element.scrollTop).toBe(0);
+  whileDetached?.();
+  placeholder.replaceWith(element);
+  await nextFrame();
+}
+
 describe('TreeViewComponent', () => {
   let fixture: ComponentFixture<TreeViewComponent>;
   let commands: Subject<TreeViewCommand>;
@@ -718,6 +739,40 @@ describe('TreeViewComponent', () => {
       clickSelect('after40');
       scrollUserTo('after40', 80);
       send({ command: 'new', node: treeAroundSelected(false) });
+      expect(scrollBox().scrollTop).toBe(0);
+    });
+
+    it('restores the scroll position after it was removed from the document and inserted again', async () => {
+      send({ command: 'new', node: treeAroundSelected(true) });
+      clickSelect('selected');
+      scrollUserTo('selected', 80);
+      const scrollTop = scrollBox().scrollTop;
+      expect(scrollTop).toBeGreaterThan(0);
+      await nextFrame();
+      await detachAndReattach(scrollBox());
+      expect(scrollBox().scrollTop).toBe(scrollTop);
+      expectOffset('selected', 80);
+    });
+
+    it('restores the scroll position set by a command without waiting for its scroll event', async () => {
+      send({ command: 'new', node: treeAroundSelected(true) });
+      send({ command: 'select', key: 'after40' });
+      const scrollTop = scrollBox().scrollTop;
+      expect(scrollTop).toBeGreaterThan(0);
+      await detachAndReattach(scrollBox());
+      expect(scrollBox().scrollTop).toBe(scrollTop);
+    });
+
+    it('shows a new tree from the top when it arrives while removed from the document', async () => {
+      send({ command: 'new', node: treeAroundSelected(true) });
+      clickSelect('after40');
+      scrollUserTo('after40', 80);
+      await nextFrame();
+      // Not send(): its checks need a rendered tree view.
+      await detachAndReattach(scrollBox(), () => {
+        commands.next({ command: 'new', node: treeAroundSelected(false) });
+        fixture.detectChanges();
+      });
       expect(scrollBox().scrollTop).toBe(0);
     });
 
