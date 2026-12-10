@@ -136,13 +136,47 @@ interface SelectedNodePosition {
 
 // The host element of the tree view, which is its scroll box. Measures
 // and scrolls to the selected node as it is currently rendered.
+//
+// It also keeps the scroll position while the tree view is not rendered.
+// The browser forgets the scroll position of an element that is removed
+// from the document, and sets it to 0 when the element is inserted again.
+// That happens when the user switches tabs: the RouteReuseStrategy of the
+// app keeps the component, but the router removes its elements from the
+// document and inserts them again when the user comes back. The browser
+// fires no scroll event when this happens, so the remembered position is
+// the one from before.
 class ScrollBox {
   // Nodes have fractional positions but scrollTop is a whole number. A node
   // that is scrolled to an edge can therefore stick out of the visible part
   // by a fraction of a pixel. It still counts as visible.
   private static readonly ROUNDING_TOLERANCE = 1;
 
+  // The scroll position to restore when the scroll box is rendered again.
+  private rememberedScrollTop = 0;
+  // Whether the scroll box was rendered when last checked, see
+  // onResize().
+  private wasRendered = true;
+
   constructor(private readonly host: HTMLElement) {}
+
+  // Call when the scroll box fires a scroll event, which happens after
+  // the user scrolled and also after scrolling by this class.
+  onScroll(): void {
+    this.remember();
+  }
+
+  // Call when the size of the scroll box may have changed, for example
+  // from a ResizeObserver. A scroll box that is not rendered has no size,
+  // so this is called when it stops being rendered and when it is
+  // rendered again. In the latter case, the remembered scroll position is
+  // restored.
+  onResize(): void {
+    const rendered = this.isRendered();
+    if (rendered && !this.wasRendered) {
+      this.host.scrollTop = this.rememberedScrollTop;
+    }
+    this.wasRendered = rendered;
+  }
 
   // The distance from the top of the visible part to the top of the
   // selected node, or null when the selected node is not completely
@@ -173,16 +207,37 @@ class ScrollBox {
     // which is scrollTop, and the part from the top of the visible part to
     // the node, which is the offset.
     this.host.scrollTop = this.distanceFromContentTop(element) - offset;
+    this.remember();
   }
 
   // Scrolls just enough to show the selected node; when it is visible
   // already, nothing changes.
   revealSelectedNode(): void {
     this.selectedElement()?.scrollIntoView({ block: 'nearest' });
+    this.remember();
   }
 
   scrollToTop(): void {
     this.host.scrollTop = 0;
+    // Also when the scroll box is not rendered: a different report shown
+    // in the meantime should start at the top when it is rendered again.
+    this.rememberedScrollTop = 0;
+  }
+
+  // Remembers the current scroll position. Scrolling by this class does
+  // so right away, without waiting for the scroll event, which the
+  // browser fires later. A scroll box that is not rendered has lost its
+  // scroll position, so then the remembered position is kept.
+  private remember(): void {
+    if (this.isRendered()) {
+      this.rememberedScrollTop = this.host.scrollTop;
+    }
+  }
+
+  // An element that is not in the document or that has display: none, or
+  // that is inside such an element, has no boxes.
+  private isRendered(): boolean {
+    return this.host.getClientRects().length > 0;
   }
 
   // The rendered node that is selected. The class is set by
@@ -441,7 +496,11 @@ class StateInitializedBuilder {
   // which some browsers do and others do not. Keeping the selected node in
   // place is done by this component, see ScrollBox, the same way in every
   // browser.
-  host: { class: 'pb-5', style: 'display: block; overflow: auto; overflow-anchor: none' },
+  host: {
+    class: 'pb-5',
+    style: 'display: block; overflow: auto; overflow-anchor: none',
+    '(scroll)': 'onScroll()',
+  },
 })
 export class TreeViewComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) commands!: Observable<TreeViewCommand>;
@@ -452,8 +511,16 @@ export class TreeViewComponent implements OnChanges, OnDestroy {
   private state: Uninitialized | Initialized = new Uninitialized();
   private subscription?: Subscription;
   // The host element is the scroll box, see the host style above.
-  private scrollBox = new ScrollBox(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement);
+  private host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private scrollBox = new ScrollBox(this.host);
   private injector = inject(Injector);
+  // Tells the scroll box when it is no longer rendered and when it is
+  // rendered again, see ScrollBox.
+  private resizeObserver = new ResizeObserver(() => this.scrollBox.onResize());
+
+  constructor() {
+    this.resizeObserver.observe(this.host);
+  }
 
   protected get root(): TreeViewNode | null {
     return this.state.root;
@@ -468,6 +535,11 @@ export class TreeViewComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
+    this.resizeObserver.disconnect();
+  }
+
+  protected onScroll(): void {
+    this.scrollBox.onScroll();
   }
 
   protected selectByUser(node: TreeViewNode): void {
