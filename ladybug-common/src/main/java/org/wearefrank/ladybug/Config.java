@@ -21,6 +21,7 @@ import java.util.List;
 import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -218,6 +219,9 @@ public class Config {
 		return storage;
 	}
 
+	// This bean can be overridden by custom Spring logic on the classpath. The resulting
+	// value is modified by bean "ladybugMetadataNamesBeanPostProcessor", see comment
+	// there.
 	@Produces
 	@Singleton
 	@DefaultBean
@@ -245,6 +249,30 @@ public class Config {
 		// "application" as metadata name from a view when not relevant.
 		metadataNames.add("application");
 		return metadataNames;
+	}
+
+	// Users can override bean metadataNames (e.g. in a Spring XML configuration). The Frank!Framework opens Ladybug
+	// with query parameter filter-application, which only works when "application" is one of the metadata names.
+	// This post processor adds "application" to bean metadataNames when it is missing, whatever definition of the
+	// bean is used. Correcting the bean itself (instead of introducing a separate bean with the corrected names)
+	// also covers beans that get metadataNames injected via autowire="byName" or an explicit reference in Spring
+	// XML. The method is static so that Spring can instantiate the post processor before the other beans of this
+	// class. The bean name is unusual to prevent users from accidentally overriding it.
+	@Bean
+	static BeanPostProcessor ladybugMetadataNamesBeanPostProcessor() {
+		return new BeanPostProcessor() {
+			@Override
+			public Object postProcessAfterInitialization(Object bean, String beanName) {
+				if ("metadataNames".equals(beanName) && bean instanceof List<?> metadataNames
+						&& !metadataNames.contains("application")) {
+					// Create a new list, the user defined list may be unmodifiable
+					List<Object> result = new ArrayList<>(metadataNames);
+					result.add("application");
+					return result;
+				}
+				return bean;
+			}
+		};
 	}
 
 	@Produces

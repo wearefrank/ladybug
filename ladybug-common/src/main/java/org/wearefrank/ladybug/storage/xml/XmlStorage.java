@@ -61,16 +61,11 @@ public class XmlStorage extends MemoryCrudStorage {
 	private @Setter @Getter String reportsFolder;
 	private List<Long> lastModifieds = new ArrayList<>();
 
-	@Override
-	public Integer getInitialStorageId() {
-		if (initialStorageId == null) {
-			// Reserve lower storage id numbers for human editable report xml (e.g. a user can use a variable
-			// ${checkpoint(287#13)} in report A and attribute StorageId="287" in report B to use data in report A from
-			// checkpoint number 13 of report B)
-			return 1000000;
-		} else {
-			return initialStorageId;
-		}
+	public XmlStorage() {
+		// Reserve lower storage id numbers for human editable report xml (e.g. a user can use a variable
+		// ${checkpoint(287#13)} in report A and attribute StorageId="287" in report B to use data in report A from
+		// checkpoint number 13 of report B). Can still be overridden with setInitialStorageId().
+		setInitialStorageId(1000000);
 	}
 
 	@PostConstruct
@@ -111,10 +106,18 @@ public class XmlStorage extends MemoryCrudStorage {
 	@Override
 	public void delete(Report report) throws StorageException {
 		getReports();
-		// Ensure that report.path() and report.name() return the current path and filename when called by getFile().
-		// This is crucial when update() calls delete() during a rename operation, as report will contain the new names
-		// instead of the current path and filename.
-		report = reports.get(report.getStorageId());
+		// Don't use the given report to find the file to delete: getFile(), called by deleteFile(), uses its name and
+		// path. When update() calls delete() to rename a report, the given report already has the new name and/or
+		// path, while the file still has the old ones. The report in memory, looked up by storage id, was read from
+		// the file and still has the old name and path.
+		Report currentReport = reports.get(report.getStorageId());
+		if (currentReport == null) {
+			throw new StorageException("Could not find report with storage id " + report.getStorageId());
+		}
+		deleteFile(currentReport);
+	}
+
+	private void deleteFile(Report report) throws StorageException {
 		File file = getFile(report);
 		if (file.exists() && !XmlUtil.isJavaBeansXml(file)) {
 			throw new StorageException("Deleting human editable report xml file not supported yet");
@@ -152,9 +155,11 @@ public class XmlStorage extends MemoryCrudStorage {
 
 	@Override
 	public void clear() throws StorageException {
-		List<Integer> storageIds = getStorageIds();
-		for (Integer storageId : storageIds) {
-			delete(getReport(storageId));
+		// Don't call getStorageIds() and then delete the reports one at a time by storage id. A report xml file
+		// without a storage id gets a negative storage id while reading, and the read after a file has been
+		// deleted can assign a different one.
+		for (Report report : new ArrayList<>(getReports().values())) {
+			deleteFile(report);
 		}
 	}
 
@@ -229,6 +234,15 @@ public class XmlStorage extends MemoryCrudStorage {
 					if (reports != null) {
 						try {
 							Report report = readReportFromFile(file, storage);
+							if (report.getStorageId() != null && reports.containsKey(report.getStorageId())) {
+								// Because of a bug, older versions of XmlStorage numbered reports that are not human
+								// editable from 0 instead of 1000000. Human editable reports also use low storage ids,
+								// so two reports can have the same storage id. Assign a temporary negative storage id
+								// to the second one to avoid the duplicate.
+								log.warn("Storage id [" + report.getStorageId() + "] of report [" + file.getPath()
+										+ "] is already used by another report, assigning a temporary storage id");
+								report.setStorageId(null);
+							}
 							if (report.getStorageId() == null) {
 								// Can be null for human editable report xml file, prevent npe's in code using getStorageId()
 								int newStorageId = 0;

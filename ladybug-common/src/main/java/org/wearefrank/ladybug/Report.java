@@ -791,13 +791,20 @@ public class Report implements Serializable {
 				// Checkpoint constructed but not added to list of checkpoints yet
 				i = counterpartCheckpoint.getReport().getCheckpoints().size();
 			}
-			return checkpoints.get(i);
+			if (i >= 0 && i < checkpoints.size()) {
+				return checkpoints.get(i);
+			}
 		} else if (LinkMethodType.NTH_NAME_AND_TYPE.toString().equals(linkMethod)) {
 			int counterpartCount = 0;
 			for (Checkpoint checkpoint : counterpartCheckpoint.getReport().getCheckpoints()) {
 				if (Objects.equals(counterpartCheckpoint.getName(), checkpoint.getName())
 						&& counterpartCheckpoint.getType() == checkpoint.getType()) {
 					counterpartCount++;
+				}
+				if (checkpoint == counterpartCheckpoint) {
+					// Only count up to and including the counterpart checkpoint. When the
+					// counterpart checkpoint is in progress it is not in the list yet.
+					break;
 				}
 			}
 			if (counterpartCheckpointInProgress) {

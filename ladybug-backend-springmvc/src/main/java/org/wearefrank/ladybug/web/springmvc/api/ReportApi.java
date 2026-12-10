@@ -44,7 +44,7 @@ import org.wearefrank.ladybug.web.common.HttpNotFoundException;
 import org.wearefrank.ladybug.web.common.HttpNotImplementedException;
 import org.wearefrank.ladybug.web.common.ReportApiImpl;
 import org.wearefrank.ladybug.web.common.ReportUpdateRequest;
-import org.wearefrank.ladybug.web.common.shownreport.ShownReport;
+import org.wearefrank.ladybug.web.common.shownreport.ReportComparison;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -149,6 +149,36 @@ public class ReportApi {
 			return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
 		}
 	}
+	/**
+	 * Compares two reports. Returns both reports and the links between their checkpoints.
+	 *
+	 * @param firstStorageName Name of the storage of the first report.
+	 * @param firstStorageId Storage id of the first report.
+	 * @param secondStorageName Name of the storage of the second report.
+	 * @param secondStorageId Storage id of the second report.
+	 * @param linkMethod Link method used to find the checkpoint of the second report that corresponds to a checkpoint of the first report.
+	 * @param viewName Optional name of the view that selects the checkpoints of the returned reports. The links
+	 *                 may refer to checkpoints that are omitted by the view.
+	 * @return A response containing a serialized ReportComparison object.
+	 */
+	@GetMapping(value = "/compare/{firstStorage}/{firstStorageId}/{secondStorage}/{secondStorageId}", produces = MediaType.APPLICATION_JSON_VALUE)
+	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
+	public ResponseEntity<?> compareReports(@PathVariable("firstStorage") String firstStorageName,
+											@PathVariable("firstStorageId") int firstStorageId,
+											@PathVariable("secondStorage") String secondStorageName,
+											@PathVariable("secondStorageId") int secondStorageId,
+											@RequestParam(name = "linkMethod", required = false) String linkMethod,
+											@RequestParam(name = "view", required = false) String viewName) {
+		try {
+			ReportComparison result = delegate.compareReports(firstStorageName, firstStorageId, secondStorageName, secondStorageId, linkMethod, viewName);
+			return ResponseEntity.ok(result);
+		} catch(HttpBadRequestException e) {
+			return ResponseEntity.badRequest().body(e.getMessage());
+		} catch(HttpNotFoundException e) {
+			return new ResponseEntity<>(e.getMessage(), HttpStatus.NOT_FOUND);
+		}
+	}
+
 	@DeleteMapping(value = "/{storage}")
 	public ResponseEntity<?> deleteReport(@PathVariable("storage") String storageName, @RequestParam(name = "storageIds") List<Integer> storageIds) {
 		try {

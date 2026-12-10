@@ -33,8 +33,10 @@
                 <value>estimatedMemoryUsage</value>
                 <value>storageSize</value>
                 <value>input</value>
-                <!-- We add this one to test that we can delete the default filter on it, even when not shown -->
-                <value>application</value>
+                <!-- It is not possible to learn users that they should add "application".
+                     By omitting "application", we test that Ladybug implicitly assumes
+                     it is a supported metadata name. It should be so because the Frank!Framework
+                     filters on metadataName "application". -->
             </list>
         </constructor-arg>
     </bean>

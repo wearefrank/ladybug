@@ -42,6 +42,9 @@ describe('About deleting reports', () => {
     cy.assertDebugTableLength(2);
     cy.get('[data-cy-debug="deleteAll"]').click();
     cy.get('[data-cy-delete-modal="confirm"]').should('exist').click();
+    // Wait until the deletion has been processed and the table is reloaded,
+    // otherwise the component may still think there are reports to delete.
+    cy.assertDebugTableLength(0);
     cy.get('[data-cy-debug="deleteAll"]').click();
     cy.get('[data-cy-delete-modal="confirm"]').should('not.exist');
     cy.get('[data-cy-debug="deleteAll"]').click();

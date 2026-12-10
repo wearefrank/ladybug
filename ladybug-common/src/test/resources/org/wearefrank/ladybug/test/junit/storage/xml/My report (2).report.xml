@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<java version="25.0.5" class="java.beans.XMLDecoder">
+ <object class="org.wearefrank.ladybug.Report" id="Report0">
+  <void property="checkpoints">
+   <void method="add">
+    <object class="org.wearefrank.ladybug.Checkpoint" id="Checkpoint0">
+     <void property="message">
+      <string>Message</string>
+     </void>
+     <void property="name">
+      <string>Pipeline My adapter</string>
+     </void>
+     <void property="report">
+      <object idref="Report0"/>
+     </void>
+     <void property="type">
+      <int>1</int>
+     </void>
+     <!-- XMLEncoder captures the cached Integer 0 by calling Checkpoint.getLevel() ... -->
+     <void id="Integer0" property="level"/>
+    </object>
+   </void>
+  </void>
+  <void property="correlationId">
+   <string>Test correlation id</string>
+  </void>
+  <void property="name">
+   <string>My report (2)</string>
+  </void>
+  <void property="storageId">
+   <!-- ... and refers to it here, because storageId 0 is the same Integer instance -->
+   <object idref="Integer0"/>
+  </void>
+ </object>
+</java>
