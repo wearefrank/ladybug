@@ -9,7 +9,7 @@ describe('FilterService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting(), FilterService],
     });
     service = TestBed.inject(FilterService);
   });

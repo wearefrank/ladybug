@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FilterService } from '../../shared/services/filter.service';
 
 import { FilterSideDrawerComponent } from './filter-side-drawer.component';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -13,7 +14,7 @@ describe('FilterSideDrawerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MatAutocompleteModule, FormsModule, FilterSideDrawerComponent],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting(), FilterService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FilterSideDrawerComponent);

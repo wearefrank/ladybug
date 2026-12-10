@@ -29,18 +29,8 @@ export class TabService {
     // When the user directly visits the URL of a report, then the debug tab should
     // not be lost. If the debug tab is later visited with filter parameters, then
     // these filter parameters are applied by changing the existing debug tab.
-    {
-      kind: KEY_DEBUG,
-      key: KEY_DEBUG,
-      title: 'Debug',
-      returnToKey: KEY_DEBUG,
-    },
-    {
-      kind: KEY_TEST,
-      key: KEY_TEST,
-      title: 'Test',
-      returnToKey: KEY_TEST,
-    },
+    new Tab(KEY_DEBUG, KEY_DEBUG, 'Debug', KEY_DEBUG),
+    new Tab(KEY_TEST, KEY_TEST, 'Test', KEY_TEST),
   ];
 
   private refreshSubject: Subject<string | null> = new ReplaySubject();
@@ -55,6 +45,7 @@ export class TabService {
   removeTab(key: string): void {
     const optionalRemovedTab: Tab | undefined = this.findTab(key);
     const navigation: debugOrTest | null = optionalRemovedTab === undefined ? null : optionalRemovedTab.returnToKey;
+    optionalRemovedTab?.close();
     this.tabs = this.tabs.filter((t) => t.key !== key);
     if (this.compareCache.has(key)) {
       this.compareCache.delete(key);
@@ -69,18 +60,11 @@ export class TabService {
     const key = this.getKey(route);
     let debugTab: Tab | undefined = this.findDebugTab();
     if (debugTab === undefined) {
-      debugTab = {
-        kind: KEY_DEBUG,
-        key,
-        title: 'Debug',
-        returnToKey: KEY_DEBUG,
-      };
+      debugTab = new Tab(KEY_DEBUG, key, 'Debug', KEY_DEBUG);
       this.tabs.unshift(debugTab);
     }
-    if (debugTab.key !== key) {
-      debugTab.handle = undefined;
-    }
-    debugTab.key = key;
+    // When the filters changed, a new DebugComponent was created for the new key.
+    debugTab.changeKey(key);
     this.refreshSubject.next(debugTab.key);
   }
 
@@ -128,13 +112,17 @@ export class TabService {
     return this.reportCache.get(key);
   }
 
-  storeHandle(route: ActivatedRouteSnapshot, handle: DetachedRouteHandle): void {
+  // A null handle means that the router is reattaching the stored component.
+  storeHandle(route: ActivatedRouteSnapshot, handle: DetachedRouteHandle | null): void {
     const key = this.getKey(route);
     const tab: Tab | undefined = this.findTab(key);
     if (tab === undefined) {
+      if (handle === null) {
+        return;
+      }
       throw new Error(`TabService.storeHandle() finds no tab with key ${key}`);
     }
-    tab.handle = handle;
+    tab.storeHandle(handle);
   }
 
   getHandle(route: ActivatedRouteSnapshot): DetachedRouteHandle | undefined {
@@ -289,12 +277,12 @@ export class TabService {
   }
 
   private addTab(kind: routeKind, key: string, title?: string, returnToKey?: debugOrTest): Tab {
-    const tab: Tab = {
+    const tab = new Tab(
       kind,
       key,
-      title: title === undefined ? key : title,
-      returnToKey: returnToKey === undefined ? 'debug' : returnToKey,
-    };
+      title === undefined ? key : title,
+      returnToKey === undefined ? 'debug' : returnToKey,
+    );
     this.tabs.push(tab);
     return tab;
   }

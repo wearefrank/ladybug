@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FilterService } from '../../shared/services/filter.service';
 
 import { DebugTableWithControlsComponent } from './debug-table-with-controls.component';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,7 +14,12 @@ describe('DebugTableWithControlsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DebugTableWithControlsComponent],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting(), DebugTreeStateService],
+      providers: [
+        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+        DebugTreeStateService,
+        FilterService,
+      ],
     }).compileComponents();
   });
 

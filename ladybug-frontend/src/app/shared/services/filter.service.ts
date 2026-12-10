@@ -18,9 +18,8 @@ export interface TableData {
   numericMetadataNames: Set<string>;
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+// Provided by DebugComponent: one instance per debug tab.
+@Injectable()
 export class FilterService implements OnDestroy {
   private currentView?: View;
   private notUserFilterableMetadataNames = new Set<string>();

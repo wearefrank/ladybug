@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import { MetadataFilter, TabService, HtmlNavigation } from './tab.service';
-import { KEY_DEBUG } from '../interfaces/tab';
-import { ActivatedRouteSnapshot, UrlSegment } from '@angular/router';
+import { KEY_DEBUG, KEY_REPORT } from '../interfaces/tab';
+import { ActivatedRouteSnapshot, DetachedRouteHandle, UrlSegment } from '@angular/router';
 
 describe('TabService', () => {
   let service: TabService;
@@ -93,6 +93,81 @@ describe('TabService', () => {
     expect(actual.value).toEqual('Some value');
     expect(actual.exact).toEqual(false);
     expect(actual.shownValue).toEqual('Some value');
+  });
+
+  describe('Detached debug component', () => {
+    let destroySpy: jasmine.Spy;
+    let handle: DetachedRouteHandle;
+    let defaultRoute: ActivatedRouteSnapshot;
+
+    beforeEach(() => {
+      destroySpy = jasmine.createSpy('destroy');
+      // Mimics the router-internal shape of a DetachedRouteHandle.
+      handle = { componentRef: { destroy: destroySpy } } as DetachedRouteHandle;
+      defaultRoute = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
+      defaultRoute.queryParams = {};
+      service.visitDebugTab(defaultRoute);
+      service.storeHandle(defaultRoute, handle);
+    });
+
+    it('When debug tab is visited with other filters then old detached debug component is destroyed', () => {
+      const filteredRoute = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
+      filteredRoute.queryParams = { 'filter-host': 'Host A' };
+      service.visitDebugTab(filteredRoute);
+      expect(destroySpy).toHaveBeenCalledTimes(1);
+      expect(service.getHandle(defaultRoute)).toBeUndefined();
+      expect(service.getHandle(filteredRoute)).toBeUndefined();
+    });
+
+    it('When debug tab is visited with same filters then detached debug component is kept', () => {
+      service.visitDebugTab(defaultRoute);
+      expect(destroySpy).not.toHaveBeenCalled();
+      expect(service.getHandle(defaultRoute)).toBe(handle);
+    });
+
+    it('When debug component is reattached then handle is forgotten and not destroyed', () => {
+      // We simulate that the data in the handler is shown on the screen again.
+      // We do not need the handler anymore, but the components inside are not
+      // destroyed because they are shown again.
+      service.storeHandle(defaultRoute, null);
+      expect(destroySpy).not.toHaveBeenCalled();
+      expect(service.getHandle(defaultRoute)).toBeUndefined();
+    });
+  });
+
+  describe('Detached report component', () => {
+    let destroySpy: jasmine.Spy;
+    let reportRoute: ActivatedRouteSnapshot;
+    let reportKey: string;
+
+    beforeEach(() => {
+      destroySpy = jasmine.createSpy('destroy');
+      reportRoute = getDefaultActivatedRouteSnapshotWithPath(`${KEY_REPORT}/:storageName/:storageId`);
+      reportRoute.params = { storageName: 'someStorage', storageId: '42' };
+      service.openReportTab('someStorage', 42, 'Some report');
+      reportKey = service.getReportTabKey('someStorage', 42);
+    });
+
+    it('When tab that is not shown is removed then its detached component is destroyed', () => {
+      service.storeHandle(reportRoute, { componentRef: { destroy: destroySpy } } as DetachedRouteHandle);
+      service.removeTab(reportKey);
+      expect(destroySpy).toHaveBeenCalledTimes(1);
+      expect(service.findTab(reportKey)).toBeUndefined();
+    });
+
+    it('When shown tab is removed then its component is not destroyed by TabService', () => {
+      // Shown after being reattached: the router stored the handle and then erased it.
+      service.storeHandle(reportRoute, { componentRef: { destroy: destroySpy } } as DetachedRouteHandle);
+      service.storeHandle(reportRoute, null);
+      service.removeTab(reportKey);
+      expect(destroySpy).not.toHaveBeenCalled();
+      expect(service.findTab(reportKey)).toBeUndefined();
+    });
+
+    it('When null handle is stored for a removed tab then nothing happens', () => {
+      service.removeTab(reportKey);
+      expect(() => service.storeHandle(reportRoute, null)).not.toThrow();
+    });
   });
 });
 

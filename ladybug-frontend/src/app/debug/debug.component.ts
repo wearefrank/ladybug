@@ -17,8 +17,8 @@ import { DebugTreeStateService } from './debug-tree-state.service';
   styleUrls: ['./debug.component.css'],
   standalone: true,
   imports: [DebugTableWithControlsComponent, DebugReportComponent],
-  // Shared by the debug table and the debug report, one instance per debug tab.
-  providers: [DebugTreeStateService],
+  // State of one debug tab, shared by the debug table and the debug report.
+  providers: [DebugTreeStateService, FilterService],
 })
 export class DebugComponent implements OnInit {
   currentView?: View;
