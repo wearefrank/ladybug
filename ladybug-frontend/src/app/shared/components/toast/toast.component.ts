@@ -5,7 +5,6 @@ import { ToastService } from '../../services/toast.service';
 import { Subscription } from 'rxjs';
 import { ClipboardModule } from '@angular/cdk/clipboard';
 import { NgClass } from '@angular/common';
-import { FilterService } from '../../services/filter.service';
 
 @Component({
   selector: 'app-toast',
@@ -25,7 +24,6 @@ export class ToastComponent implements OnInit, OnDestroy {
 
   private modalService = inject(NgbModal);
   private toastService = inject(ToastService);
-  private filterService = inject(FilterService);
   private ngZone = inject(NgZone);
 
   ngOnInit(): void {

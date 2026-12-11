@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FilterService } from '../../shared/services/filter.service';
 
 import { ActiveFiltersComponent } from './active-filters.component';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
@@ -11,7 +12,7 @@ describe('ActiveFiltersComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ActiveFiltersComponent],
-      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting()],
+      providers: [provideHttpClient(withInterceptorsFromDi()), provideHttpClientTesting(), FilterService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ActiveFiltersComponent);

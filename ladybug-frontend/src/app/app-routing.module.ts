@@ -48,8 +48,14 @@ export class AppRouteReuseStrategy implements RouteReuseStrategy {
     return key !== '' && this.tabService.findTab(key) !== undefined;
   }
 
+  // The RouteReuseStrategy docs say that storing null should erase the stored value.
+  // The router does this when it reattaches a stored component: right after retrieve()
+  // (see activateRoutes() in Angular's packages/router/src/operators/activate_routes.ts).
+  // The handle must then be forgotten: it refers to the component that is being shown,
+  // which the router destroys itself when needed. TabService should only destroy handles
+  // of components that are detached.
   store(route: ActivatedRouteSnapshot, handle: DetachedRouteHandle | null): void {
-    if (route.routeConfig && handle) {
+    if (route.routeConfig) {
       this.tabService.storeHandle(route, handle);
     }
   }
