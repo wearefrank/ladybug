@@ -12,6 +12,9 @@ export interface Tab {
   key: string;
   title: string;
   handle?: DetachedRouteHandle;
+  // Query parameters to restore when navigating to this tab. Used by the debug
+  // tab to remember its URL filters, which are not part of its key.
+  queryParameters?: Record<string, string>;
   // Needed by report or compare tabs when they close, should be debug or test
   returnToKey: debugOrTest;
 }

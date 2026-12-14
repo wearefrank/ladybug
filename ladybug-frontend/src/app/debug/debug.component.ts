@@ -1,8 +1,8 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ToastService } from '../shared/services/toast.service';
 import { HttpService } from '../shared/services/http.service';
 import { View } from '../shared/interfaces/view';
-import { catchError } from 'rxjs';
+import { catchError, Subscription } from 'rxjs';
 import { ErrorHandling } from '../shared/classes/error-handling.service';
 import { DebugReportComponent } from '../report/debug-report.component/debug-report.component';
 import { ActivatedRoute } from '@angular/router';
@@ -17,10 +17,8 @@ import { DebugTreeStateService } from './debug-tree-state.service';
   styleUrls: ['./debug.component.css'],
   standalone: true,
   imports: [DebugTableWithControlsComponent, DebugReportComponent],
-  // Shared by the debug table and the debug report, one instance per debug tab.
-  providers: [DebugTreeStateService],
 })
-export class DebugComponent implements OnInit {
+export class DebugComponent implements OnInit, OnDestroy {
   currentView?: View;
   views?: View[];
 
@@ -31,16 +29,26 @@ export class DebugComponent implements OnInit {
   private filterService = inject(FilterService);
   private route = inject(ActivatedRoute);
   private treeState = inject(DebugTreeStateService);
+  private subscriptions = new Subscription();
 
   ngOnInit(): void {
-    const urlFilters: MetadataFilter[] = this.tabService.routeGetFilters(this.route.snapshot);
-    this.filterService.setUrlFilters(urlFilters);
-    console.log('Initialized URL filters from route:');
-    for (const urlFilter of urlFilters) {
-      console.log(`  ${urlFilter.metadataName}=${urlFilter.value}`);
-    }
+    this.subscriptions.add(
+      this.route.queryParamMap.subscribe((q) => {
+        const urlFilters: MetadataFilter[] = this.tabService.debugRouteGetFilters(q);
+        // Remember the filters so that they are restored when the user returns to the debug tab.
+        this.tabService.setDebugTabFilters(urlFilters);
+        this.filterService.setUrlFilters(urlFilters);
+        console.log('Initialized URL filters from route:');
+        for (const urlFilter of urlFilters) {
+          console.log(`  ${urlFilter.metadataName}=${urlFilter.value}`);
+        }
+      }),
+    );
     this.retrieveViews();
-    this.tabService.visitDebugTab(this.route.snapshot);
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
   }
 
   protected onViewChange(view: View): void {

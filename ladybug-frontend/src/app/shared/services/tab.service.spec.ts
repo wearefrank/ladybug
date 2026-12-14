@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { MetadataFilter, TabService, HtmlNavigation } from './tab.service';
 import { KEY_DEBUG } from '../interfaces/tab';
-import { ActivatedRouteSnapshot, UrlSegment } from '@angular/router';
+import { ActivatedRouteSnapshot, convertToParamMap, UrlSegment } from '@angular/router';
 
 describe('TabService', () => {
   let service: TabService;
@@ -16,41 +16,44 @@ describe('TabService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('When a word has special characters then it can be encoded for URLs and decoded again', () => {
-    const word = 'beautiful world?&';
-    const encoded = encodeURIComponent(word);
-    expect(encoded).not.toContain('?');
-    expect(encoded).not.toContain(' ');
-    expect(encoded).not.toContain('&');
-    const decoded = decodeURIComponent(encoded);
-    expect(decoded).toEqual(word);
-  });
-
-  it('When activated route has no filters then no filters and key is just debug', () => {
-    let route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
-    route.queryParams = {};
-    const filters: MetadataFilter[] = service.routeGetFilters(route);
-    expect(filters.length).toEqual(0);
+  it('A route to the debug tab without query parameters gets key DEBUG', () => {
+    const route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
     expect(service.getKey(route)).toEqual(`${KEY_DEBUG}`);
-    const navigation: HtmlNavigation = service.keyToNavigation(KEY_DEBUG);
+  })
+
+  it('A route to the debug tab with query parameter gets key DEBUG so is the same route', () => {
+    const route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
+    route.queryParams = {
+      'filter-host': 'Host A',
+      'filter-application': 'Application X',
+    };
+    expect(service.getKey(route)).toEqual(KEY_DEBUG);
+  })
+
+  it('When query parameters have no filters then no filters in navigation', () => {
+    const filters: MetadataFilter[] = service.debugRouteGetFilters(convertToParamMap({}));
+    expect(filters.length).toEqual(0);
+    service.setDebugTabFilters(filters);
+    const navigation: HtmlNavigation = service.getNavigation(KEY_DEBUG);
     expect(navigation.path).toEqual([KEY_DEBUG]);
     expect(navigation.queryParameters).toEqual(undefined);
   });
 
-  it('When activated route has filters then parsed and added to key', () => {
-    let route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
-    route.queryParams = {
-      'filter-host': 'Host A',
-      'filter-application': 'Application X',
-    };
-    const filters: MetadataFilter[] = service.routeGetFilters(route);
+  it('When query parameters have filters then filters parsed and returned in navigation', () => {
+    const filters: MetadataFilter[] = service.debugRouteGetFilters(
+      convertToParamMap({
+        sort: 'asc',
+        'filter-host': 'Host A',
+        'filter-application': 'Application X',
+      }),
+    );
     expect(filters.length).toEqual(2);
     expect(filters[0].metadataName).toEqual('application');
     expect(filters[0].value).toEqual('Application X');
     expect(filters[1].metadataName).toEqual('host');
     expect(filters[1].value).toEqual('Host A');
-    expect(service.getKey(route)).toEqual(`${KEY_DEBUG}?filter-application=Application%20X&filter-host=Host%20A`);
-    const navigation: HtmlNavigation = service.keyToNavigation(service.getKey(route));
+    service.setDebugTabFilters(filters);
+    const navigation: HtmlNavigation = service.getNavigation(KEY_DEBUG);
     expect(navigation.path).toEqual([KEY_DEBUG]);
     expect(navigation.queryParameters).toEqual({
       'filter-application': 'Application X',
@@ -58,25 +61,26 @@ describe('TabService', () => {
     });
   });
 
-  it('When activated route has filters in different order then same filters and same key', () => {
-    let route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
-    route.queryParams = {
-      'filter-application': 'Application X',
-      'filter-host': 'Host A',
-    };
-    const filters: MetadataFilter[] = service.routeGetFilters(route);
+  it('When query parameters have filters in different order then same filters', () => {
+    const filters: MetadataFilter[] = service.debugRouteGetFilters(
+      convertToParamMap({
+        'filter-application': 'Application X',
+        'filter-host': 'Host A',
+      }),
+    );
     expect(filters.length).toEqual(2);
     expect(filters[0].metadataName).toEqual('application');
     expect(filters[0].value).toEqual('Application X');
     expect(filters[1].metadataName).toEqual('host');
     expect(filters[1].value).toEqual('Host A');
-    expect(service.getKey(route)).toEqual(`${KEY_DEBUG}?filter-application=Application%20X&filter-host=Host%20A`);
-    const navigation: HtmlNavigation = service.keyToNavigation(service.getKey(route));
+  });
+
+  it('When debug tab filters are cleared then navigation to debug tab has no query parameters', () => {
+    service.setDebugTabFilters([service.filterQuery2MetadataFilter('host', 'Host A')]);
+    service.setDebugTabFilters([]);
+    const navigation: HtmlNavigation = service.getNavigation(KEY_DEBUG);
     expect(navigation.path).toEqual([KEY_DEBUG]);
-    expect(navigation.queryParameters).toEqual({
-      'filter-application': 'Application X',
-      'filter-host': 'Host A',
-    });
+    expect(navigation.queryParameters).toEqual(undefined);
   });
 
   it('When filter query is exact filter then recognized and filtered value extracted', () => {

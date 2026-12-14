@@ -25,7 +25,9 @@ export type TreeCommand =
 
 type ReportFetch = { result: 'success'; report: HierarchicalReport } | { result: 'error'; error: unknown };
 
-@Injectable()
+@Injectable({
+  providedIn: 'root',
+})
 export class DebugTreeStateService implements OnDestroy {
   private httpService = inject(HttpService);
   private toastService = inject(ToastService);
