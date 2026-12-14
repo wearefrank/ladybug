@@ -241,7 +241,7 @@ export class TabService {
     return {
       path: key.split('/'),
       queryParameters: tab?.queryParameters,
-    }
+    };
   }
 
   private addTab(kind: routeKind, key: string, title?: string, returnToKey?: debugOrTest): Tab {
