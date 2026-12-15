@@ -1,0 +1,1063 @@
+<Configuration
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="../FrankConfig.xsd"
+	>
+	<!--
+	Used to reproduce https://github.com/wearefrank/ladybug/issues/1176: Ladybug reports
+	get truncated or go missing when a flow with an asynchronous call takes longer than
+	about 10 seconds.
+
+	Adapter "AsynchronousCaller" receives an integer: the number of loops. It hands this
+	message to adapter "AsynchronousLoop" through a MessageStoreSender / MessageStoreListener
+	pair, so "AsynchronousLoop" runs asynchronously with the same correlationId.
+	"AsynchronousLoop" loops that number of times and waits 300 ms in each loop. The loop
+	only uses pipes that do not create threads.
+
+	The loop is unrolled, so that the loop counter appears in the names of the pipes and
+	therefore in the names of the Ladybug checkpoints ("Pipe Check loop 7", "Pipe Wait loop 7").
+	This makes it possible to see whether checkpoints are missing from a report. Pipe names
+	cannot be computed at runtime, hence the unrolling. The maximum number of loops is 100.
+
+	After sending, "AsynchronousCaller" waits 3000 ms. Ladybug only adds the checkpoints of
+	"AsynchronousLoop" to the report of "AsynchronousCaller" while that report is still in
+	progress, so the loop has to start before the caller has finished (the listener polls
+	every second). Then:
+	- Input 5 (1.5 seconds): the loop finishes before the caller, one complete report expected.
+	- Input 50 (15 seconds): the loop continues after the caller has finished. This is the
+	  situation in which the issue reports truncated or missing reports.
+	-->
+	<Adapter name="AsynchronousCaller">
+		<Receiver name="AsynchronousCallerReceiver">
+			<ApiListener name="AsynchronousCallerListener" uriPattern="asynchronous" method="POST"/>
+		</Receiver>
+		<Pipeline>
+			<SenderPipe name="SendAsynchronously">
+				<MessageStoreSender name="AsynchronousSender" slotId="${instance.name}/Asynchronous" onlyStoreWhenMessageIdUnique="false"/>
+				<Forward name="success" path="KeepCallerRunning"/>
+			</SenderPipe>
+			<DelayPipe name="KeepCallerRunning" delayTime="3000"/>
+		</Pipeline>
+	</Adapter>
+	<Adapter name="AsynchronousLoop">
+		<Receiver name="AsynchronousLoopReceiver" pollInterval="1">
+			<MessageStoreListener name="AsynchronousLoopListener" slotId="${instance.name}/Asynchronous"/>
+		</Receiver>
+		<Pipeline>
+			<Exits>
+				<Exit name="EXIT" state="SUCCESS"/>
+			</Exits>
+			<PutInSessionPipe name="StoreNumberOfLoops">
+				<Param name="numberOfLoops"/>
+				<Forward name="success" path="CheckMaximumNumberOfLoops"/>
+			</PutInSessionPipe>
+			<CompareIntegerPipe name="CheckMaximumNumberOfLoops">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="100"/>
+				<Forward name="lessthan" path="Check loop 1"/>
+				<Forward name="equals" path="Check loop 1"/>
+				<Forward name="greaterthan" path="TooManyLoops"/>
+			</CompareIntegerPipe>
+			<ExceptionPipe name="TooManyLoops" getInputFromFixedValue="The number of loops cannot be more than 100"/>
+			<CompareIntegerPipe name="Check loop 1">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="1"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 1"/>
+				<Forward name="greaterthan" path="Wait loop 1"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 1" delayTime="300">
+				<Forward name="success" path="Check loop 2"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 2">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="2"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 2"/>
+				<Forward name="greaterthan" path="Wait loop 2"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 2" delayTime="300">
+				<Forward name="success" path="Check loop 3"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 3">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="3"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 3"/>
+				<Forward name="greaterthan" path="Wait loop 3"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 3" delayTime="300">
+				<Forward name="success" path="Check loop 4"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 4">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="4"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 4"/>
+				<Forward name="greaterthan" path="Wait loop 4"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 4" delayTime="300">
+				<Forward name="success" path="Check loop 5"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 5">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="5"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 5"/>
+				<Forward name="greaterthan" path="Wait loop 5"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 5" delayTime="300">
+				<Forward name="success" path="Check loop 6"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 6">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="6"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 6"/>
+				<Forward name="greaterthan" path="Wait loop 6"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 6" delayTime="300">
+				<Forward name="success" path="Check loop 7"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 7">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="7"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 7"/>
+				<Forward name="greaterthan" path="Wait loop 7"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 7" delayTime="300">
+				<Forward name="success" path="Check loop 8"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 8">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="8"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 8"/>
+				<Forward name="greaterthan" path="Wait loop 8"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 8" delayTime="300">
+				<Forward name="success" path="Check loop 9"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 9">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="9"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 9"/>
+				<Forward name="greaterthan" path="Wait loop 9"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 9" delayTime="300">
+				<Forward name="success" path="Check loop 10"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 10">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="10"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 10"/>
+				<Forward name="greaterthan" path="Wait loop 10"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 10" delayTime="300">
+				<Forward name="success" path="Check loop 11"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 11">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="11"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 11"/>
+				<Forward name="greaterthan" path="Wait loop 11"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 11" delayTime="300">
+				<Forward name="success" path="Check loop 12"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 12">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="12"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 12"/>
+				<Forward name="greaterthan" path="Wait loop 12"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 12" delayTime="300">
+				<Forward name="success" path="Check loop 13"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 13">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="13"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 13"/>
+				<Forward name="greaterthan" path="Wait loop 13"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 13" delayTime="300">
+				<Forward name="success" path="Check loop 14"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 14">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="14"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 14"/>
+				<Forward name="greaterthan" path="Wait loop 14"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 14" delayTime="300">
+				<Forward name="success" path="Check loop 15"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 15">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="15"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 15"/>
+				<Forward name="greaterthan" path="Wait loop 15"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 15" delayTime="300">
+				<Forward name="success" path="Check loop 16"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 16">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="16"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 16"/>
+				<Forward name="greaterthan" path="Wait loop 16"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 16" delayTime="300">
+				<Forward name="success" path="Check loop 17"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 17">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="17"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 17"/>
+				<Forward name="greaterthan" path="Wait loop 17"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 17" delayTime="300">
+				<Forward name="success" path="Check loop 18"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 18">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="18"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 18"/>
+				<Forward name="greaterthan" path="Wait loop 18"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 18" delayTime="300">
+				<Forward name="success" path="Check loop 19"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 19">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="19"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 19"/>
+				<Forward name="greaterthan" path="Wait loop 19"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 19" delayTime="300">
+				<Forward name="success" path="Check loop 20"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 20">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="20"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 20"/>
+				<Forward name="greaterthan" path="Wait loop 20"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 20" delayTime="300">
+				<Forward name="success" path="Check loop 21"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 21">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="21"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 21"/>
+				<Forward name="greaterthan" path="Wait loop 21"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 21" delayTime="300">
+				<Forward name="success" path="Check loop 22"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 22">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="22"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 22"/>
+				<Forward name="greaterthan" path="Wait loop 22"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 22" delayTime="300">
+				<Forward name="success" path="Check loop 23"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 23">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="23"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 23"/>
+				<Forward name="greaterthan" path="Wait loop 23"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 23" delayTime="300">
+				<Forward name="success" path="Check loop 24"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 24">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="24"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 24"/>
+				<Forward name="greaterthan" path="Wait loop 24"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 24" delayTime="300">
+				<Forward name="success" path="Check loop 25"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 25">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="25"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 25"/>
+				<Forward name="greaterthan" path="Wait loop 25"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 25" delayTime="300">
+				<Forward name="success" path="Check loop 26"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 26">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="26"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 26"/>
+				<Forward name="greaterthan" path="Wait loop 26"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 26" delayTime="300">
+				<Forward name="success" path="Check loop 27"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 27">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="27"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 27"/>
+				<Forward name="greaterthan" path="Wait loop 27"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 27" delayTime="300">
+				<Forward name="success" path="Check loop 28"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 28">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="28"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 28"/>
+				<Forward name="greaterthan" path="Wait loop 28"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 28" delayTime="300">
+				<Forward name="success" path="Check loop 29"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 29">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="29"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 29"/>
+				<Forward name="greaterthan" path="Wait loop 29"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 29" delayTime="300">
+				<Forward name="success" path="Check loop 30"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 30">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="30"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 30"/>
+				<Forward name="greaterthan" path="Wait loop 30"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 30" delayTime="300">
+				<Forward name="success" path="Check loop 31"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 31">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="31"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 31"/>
+				<Forward name="greaterthan" path="Wait loop 31"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 31" delayTime="300">
+				<Forward name="success" path="Check loop 32"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 32">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="32"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 32"/>
+				<Forward name="greaterthan" path="Wait loop 32"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 32" delayTime="300">
+				<Forward name="success" path="Check loop 33"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 33">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="33"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 33"/>
+				<Forward name="greaterthan" path="Wait loop 33"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 33" delayTime="300">
+				<Forward name="success" path="Check loop 34"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 34">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="34"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 34"/>
+				<Forward name="greaterthan" path="Wait loop 34"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 34" delayTime="300">
+				<Forward name="success" path="Check loop 35"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 35">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="35"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 35"/>
+				<Forward name="greaterthan" path="Wait loop 35"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 35" delayTime="300">
+				<Forward name="success" path="Check loop 36"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 36">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="36"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 36"/>
+				<Forward name="greaterthan" path="Wait loop 36"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 36" delayTime="300">
+				<Forward name="success" path="Check loop 37"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 37">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="37"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 37"/>
+				<Forward name="greaterthan" path="Wait loop 37"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 37" delayTime="300">
+				<Forward name="success" path="Check loop 38"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 38">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="38"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 38"/>
+				<Forward name="greaterthan" path="Wait loop 38"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 38" delayTime="300">
+				<Forward name="success" path="Check loop 39"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 39">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="39"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 39"/>
+				<Forward name="greaterthan" path="Wait loop 39"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 39" delayTime="300">
+				<Forward name="success" path="Check loop 40"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 40">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="40"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 40"/>
+				<Forward name="greaterthan" path="Wait loop 40"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 40" delayTime="300">
+				<Forward name="success" path="Check loop 41"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 41">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="41"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 41"/>
+				<Forward name="greaterthan" path="Wait loop 41"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 41" delayTime="300">
+				<Forward name="success" path="Check loop 42"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 42">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="42"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 42"/>
+				<Forward name="greaterthan" path="Wait loop 42"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 42" delayTime="300">
+				<Forward name="success" path="Check loop 43"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 43">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="43"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 43"/>
+				<Forward name="greaterthan" path="Wait loop 43"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 43" delayTime="300">
+				<Forward name="success" path="Check loop 44"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 44">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="44"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 44"/>
+				<Forward name="greaterthan" path="Wait loop 44"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 44" delayTime="300">
+				<Forward name="success" path="Check loop 45"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 45">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="45"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 45"/>
+				<Forward name="greaterthan" path="Wait loop 45"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 45" delayTime="300">
+				<Forward name="success" path="Check loop 46"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 46">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="46"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 46"/>
+				<Forward name="greaterthan" path="Wait loop 46"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 46" delayTime="300">
+				<Forward name="success" path="Check loop 47"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 47">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="47"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 47"/>
+				<Forward name="greaterthan" path="Wait loop 47"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 47" delayTime="300">
+				<Forward name="success" path="Check loop 48"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 48">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="48"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 48"/>
+				<Forward name="greaterthan" path="Wait loop 48"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 48" delayTime="300">
+				<Forward name="success" path="Check loop 49"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 49">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="49"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 49"/>
+				<Forward name="greaterthan" path="Wait loop 49"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 49" delayTime="300">
+				<Forward name="success" path="Check loop 50"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 50">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="50"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 50"/>
+				<Forward name="greaterthan" path="Wait loop 50"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 50" delayTime="300">
+				<Forward name="success" path="Check loop 51"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 51">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="51"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 51"/>
+				<Forward name="greaterthan" path="Wait loop 51"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 51" delayTime="300">
+				<Forward name="success" path="Check loop 52"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 52">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="52"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 52"/>
+				<Forward name="greaterthan" path="Wait loop 52"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 52" delayTime="300">
+				<Forward name="success" path="Check loop 53"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 53">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="53"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 53"/>
+				<Forward name="greaterthan" path="Wait loop 53"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 53" delayTime="300">
+				<Forward name="success" path="Check loop 54"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 54">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="54"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 54"/>
+				<Forward name="greaterthan" path="Wait loop 54"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 54" delayTime="300">
+				<Forward name="success" path="Check loop 55"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 55">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="55"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 55"/>
+				<Forward name="greaterthan" path="Wait loop 55"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 55" delayTime="300">
+				<Forward name="success" path="Check loop 56"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 56">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="56"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 56"/>
+				<Forward name="greaterthan" path="Wait loop 56"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 56" delayTime="300">
+				<Forward name="success" path="Check loop 57"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 57">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="57"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 57"/>
+				<Forward name="greaterthan" path="Wait loop 57"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 57" delayTime="300">
+				<Forward name="success" path="Check loop 58"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 58">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="58"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 58"/>
+				<Forward name="greaterthan" path="Wait loop 58"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 58" delayTime="300">
+				<Forward name="success" path="Check loop 59"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 59">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="59"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 59"/>
+				<Forward name="greaterthan" path="Wait loop 59"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 59" delayTime="300">
+				<Forward name="success" path="Check loop 60"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 60">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="60"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 60"/>
+				<Forward name="greaterthan" path="Wait loop 60"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 60" delayTime="300">
+				<Forward name="success" path="Check loop 61"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 61">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="61"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 61"/>
+				<Forward name="greaterthan" path="Wait loop 61"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 61" delayTime="300">
+				<Forward name="success" path="Check loop 62"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 62">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="62"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 62"/>
+				<Forward name="greaterthan" path="Wait loop 62"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 62" delayTime="300">
+				<Forward name="success" path="Check loop 63"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 63">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="63"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 63"/>
+				<Forward name="greaterthan" path="Wait loop 63"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 63" delayTime="300">
+				<Forward name="success" path="Check loop 64"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 64">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="64"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 64"/>
+				<Forward name="greaterthan" path="Wait loop 64"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 64" delayTime="300">
+				<Forward name="success" path="Check loop 65"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 65">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="65"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 65"/>
+				<Forward name="greaterthan" path="Wait loop 65"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 65" delayTime="300">
+				<Forward name="success" path="Check loop 66"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 66">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="66"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 66"/>
+				<Forward name="greaterthan" path="Wait loop 66"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 66" delayTime="300">
+				<Forward name="success" path="Check loop 67"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 67">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="67"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 67"/>
+				<Forward name="greaterthan" path="Wait loop 67"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 67" delayTime="300">
+				<Forward name="success" path="Check loop 68"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 68">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="68"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 68"/>
+				<Forward name="greaterthan" path="Wait loop 68"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 68" delayTime="300">
+				<Forward name="success" path="Check loop 69"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 69">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="69"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 69"/>
+				<Forward name="greaterthan" path="Wait loop 69"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 69" delayTime="300">
+				<Forward name="success" path="Check loop 70"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 70">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="70"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 70"/>
+				<Forward name="greaterthan" path="Wait loop 70"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 70" delayTime="300">
+				<Forward name="success" path="Check loop 71"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 71">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="71"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 71"/>
+				<Forward name="greaterthan" path="Wait loop 71"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 71" delayTime="300">
+				<Forward name="success" path="Check loop 72"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 72">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="72"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 72"/>
+				<Forward name="greaterthan" path="Wait loop 72"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 72" delayTime="300">
+				<Forward name="success" path="Check loop 73"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 73">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="73"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 73"/>
+				<Forward name="greaterthan" path="Wait loop 73"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 73" delayTime="300">
+				<Forward name="success" path="Check loop 74"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 74">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="74"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 74"/>
+				<Forward name="greaterthan" path="Wait loop 74"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 74" delayTime="300">
+				<Forward name="success" path="Check loop 75"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 75">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="75"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 75"/>
+				<Forward name="greaterthan" path="Wait loop 75"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 75" delayTime="300">
+				<Forward name="success" path="Check loop 76"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 76">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="76"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 76"/>
+				<Forward name="greaterthan" path="Wait loop 76"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 76" delayTime="300">
+				<Forward name="success" path="Check loop 77"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 77">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="77"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 77"/>
+				<Forward name="greaterthan" path="Wait loop 77"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 77" delayTime="300">
+				<Forward name="success" path="Check loop 78"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 78">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="78"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 78"/>
+				<Forward name="greaterthan" path="Wait loop 78"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 78" delayTime="300">
+				<Forward name="success" path="Check loop 79"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 79">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="79"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 79"/>
+				<Forward name="greaterthan" path="Wait loop 79"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 79" delayTime="300">
+				<Forward name="success" path="Check loop 80"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 80">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="80"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 80"/>
+				<Forward name="greaterthan" path="Wait loop 80"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 80" delayTime="300">
+				<Forward name="success" path="Check loop 81"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 81">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="81"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 81"/>
+				<Forward name="greaterthan" path="Wait loop 81"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 81" delayTime="300">
+				<Forward name="success" path="Check loop 82"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 82">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="82"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 82"/>
+				<Forward name="greaterthan" path="Wait loop 82"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 82" delayTime="300">
+				<Forward name="success" path="Check loop 83"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 83">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="83"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 83"/>
+				<Forward name="greaterthan" path="Wait loop 83"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 83" delayTime="300">
+				<Forward name="success" path="Check loop 84"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 84">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="84"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 84"/>
+				<Forward name="greaterthan" path="Wait loop 84"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 84" delayTime="300">
+				<Forward name="success" path="Check loop 85"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 85">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="85"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 85"/>
+				<Forward name="greaterthan" path="Wait loop 85"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 85" delayTime="300">
+				<Forward name="success" path="Check loop 86"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 86">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="86"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 86"/>
+				<Forward name="greaterthan" path="Wait loop 86"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 86" delayTime="300">
+				<Forward name="success" path="Check loop 87"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 87">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="87"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 87"/>
+				<Forward name="greaterthan" path="Wait loop 87"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 87" delayTime="300">
+				<Forward name="success" path="Check loop 88"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 88">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="88"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 88"/>
+				<Forward name="greaterthan" path="Wait loop 88"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 88" delayTime="300">
+				<Forward name="success" path="Check loop 89"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 89">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="89"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 89"/>
+				<Forward name="greaterthan" path="Wait loop 89"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 89" delayTime="300">
+				<Forward name="success" path="Check loop 90"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 90">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="90"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 90"/>
+				<Forward name="greaterthan" path="Wait loop 90"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 90" delayTime="300">
+				<Forward name="success" path="Check loop 91"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 91">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="91"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 91"/>
+				<Forward name="greaterthan" path="Wait loop 91"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 91" delayTime="300">
+				<Forward name="success" path="Check loop 92"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 92">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="92"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 92"/>
+				<Forward name="greaterthan" path="Wait loop 92"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 92" delayTime="300">
+				<Forward name="success" path="Check loop 93"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 93">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="93"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 93"/>
+				<Forward name="greaterthan" path="Wait loop 93"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 93" delayTime="300">
+				<Forward name="success" path="Check loop 94"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 94">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="94"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 94"/>
+				<Forward name="greaterthan" path="Wait loop 94"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 94" delayTime="300">
+				<Forward name="success" path="Check loop 95"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 95">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="95"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 95"/>
+				<Forward name="greaterthan" path="Wait loop 95"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 95" delayTime="300">
+				<Forward name="success" path="Check loop 96"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 96">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="96"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 96"/>
+				<Forward name="greaterthan" path="Wait loop 96"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 96" delayTime="300">
+				<Forward name="success" path="Check loop 97"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 97">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="97"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 97"/>
+				<Forward name="greaterthan" path="Wait loop 97"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 97" delayTime="300">
+				<Forward name="success" path="Check loop 98"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 98">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="98"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 98"/>
+				<Forward name="greaterthan" path="Wait loop 98"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 98" delayTime="300">
+				<Forward name="success" path="Check loop 99"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 99">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="99"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 99"/>
+				<Forward name="greaterthan" path="Wait loop 99"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 99" delayTime="300">
+				<Forward name="success" path="Check loop 100"/>
+			</DelayPipe>
+			<CompareIntegerPipe name="Check loop 100">
+				<Param name="operand1" sessionKey="numberOfLoops"/>
+				<Param name="operand2" value="100"/>
+				<Forward name="lessthan" path="EXIT"/>
+				<Forward name="equals" path="Wait loop 100"/>
+				<Forward name="greaterthan" path="Wait loop 100"/>
+			</CompareIntegerPipe>
+			<DelayPipe name="Wait loop 100" delayTime="300">
+				<Forward name="success" path="EXIT"/>
+			</DelayPipe>
+		</Pipeline>
+	</Adapter>
+</Configuration>
