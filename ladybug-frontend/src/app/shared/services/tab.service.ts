@@ -149,7 +149,7 @@ export class TabService {
     const kind = routePath.split('/', 1)[0];
     switch (kind) {
       case KEY_DEBUG: {
-        return `${KEY_DEBUG}`;
+        return KEY_DEBUG;
       }
       case KEY_TEST: {
         return kind;
