@@ -344,6 +344,7 @@ public class TestTool {
 		return matchingStubStrategiesForExternalConnectionCode;
 	}
 
+	// TODO: Remove this one.
 	public List<String> getLinkMethods() {
 		List<String> result = new ArrayList<String>();
 		for (int i = 0; i < LinkMethodType.values().length; i++) {

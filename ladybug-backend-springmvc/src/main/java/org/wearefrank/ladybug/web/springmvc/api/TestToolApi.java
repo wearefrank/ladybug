@@ -187,6 +187,15 @@ public class TestToolApi {
 		return ResponseEntity.ok(delegate.getPossibleStubStrategies());
 	}
 
+	/**
+	 * @return Response containing the possible values of query parameter linkMethod of the API call that compares two reports.
+	 */
+	@GetMapping(value = "/link-methods", produces = MediaType.APPLICATION_JSON_VALUE)
+	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
+	public ResponseEntity<?> getPossibleLinkMethods() {
+		return ResponseEntity.ok(delegate.getPossibleLinkMethods());
+	}
+
 	@GetMapping(value = "/version", produces = MediaType.APPLICATION_JSON_VALUE)
 	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
 	public ResponseEntity<?> getVersion() {

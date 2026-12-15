@@ -190,6 +190,16 @@ public class TestToolApi extends ApiBase {
 		return Response.ok(delegate.getPossibleStubStrategies()).build();
 	}
 
+	/**
+	 * @return Response containing the possible values of query parameter linkMethod of the API call that compares two reports.
+	 */
+	@GET
+	@Path("/link-methods")
+	@Produces(MediaType.APPLICATION_JSON)
+	public Response getPossibleLinkMethods() {
+		return Response.ok(delegate.getPossibleLinkMethods()).build();
+	}
+
 	@GET
 	@Path("/version")
 	@Consumes(MediaType.APPLICATION_JSON)

@@ -30,6 +30,16 @@ describe('Test api that compares reports', () => {
     cy.resetApp();
   });
 
+  it('Possible link methods can be requested and are accepted when comparing reports', () => {
+    cy.request(`${apiUrl()}/testtool/link-methods`).then((response) => {
+      expect(response.status).to.equal(200);
+      expect(response.body).to.have.members(['PATH_AND_TYPE', 'NTH_NAME_AND_TYPE', 'CHECKPOINT_NR']);
+      for (const linkMethod of response.body as string[]) {
+        compare(linkMethod).then((compareResponse) => checkReports(compareResponse));
+      }
+    });
+  });
+
   it('When link method is CHECKPOINT_NR then checkpoints are linked by index', () => {
     compare('CHECKPOINT_NR').then((response) => {
       checkReports(response);

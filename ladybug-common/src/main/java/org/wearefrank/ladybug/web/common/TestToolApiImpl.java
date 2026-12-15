@@ -22,6 +22,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.MetadataExtractor;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
@@ -194,6 +195,14 @@ public class TestToolApiImpl implements InitializingBean {
 
 	public List<String> getPossibleStubStrategies() {
 		return testTool.getStubStrategies();
+	}
+
+	/**
+	 * @return The allowed values of argument <code>linkMethodName</code> of {@link ReportApiImpl#compareReports}.
+	 *         These are the names of the enum values, not the display texts returned by {@link TestTool#getLinkMethods()}.
+	 */
+	public List<String> getPossibleLinkMethods() {
+		return Arrays.stream(LinkMethodType.values()).map(LinkMethodType::name).toList();
 	}
 
 	public String getVersion() {
