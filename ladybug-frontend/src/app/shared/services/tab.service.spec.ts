@@ -18,7 +18,7 @@ describe('TabService', () => {
 
   it('A route to the debug tab without query parameters gets key DEBUG', () => {
     const route = getDefaultActivatedRouteSnapshotWithPath(KEY_DEBUG);
-    expect(service.getKey(route)).toEqual(`${KEY_DEBUG}`);
+    expect(service.getKey(route)).toEqual(KEY_DEBUG);
   });
 
   it('A route to the debug tab with query parameter gets key DEBUG so is the same route', () => {
