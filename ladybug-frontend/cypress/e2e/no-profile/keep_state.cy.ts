@@ -43,6 +43,20 @@ describe('Tests for keeping state in tabs when switching tabs', () => {
     cy.get('[data-cy-test="selectOne"]').eq(1).should('be.checked')
   });
 
+  it('should keep the filters in the filter side drawer', () => {
+    const FILTER_SIDE_DRAWER_NAME_ITEM = 3;
+    cy.get('[data-cy-debug="filter"]').click();
+    cy.get('[data-cy-debug="filter-side-drawer"]').should('be.visible');
+    cy.get('[data-cy-debug="tableFilter"]').eq(FILTER_SIDE_DRAWER_NAME_ITEM).type('Another simple report{enter}');
+    cy.checkDebugTableRowsAre(['Another simple report']);
+    cy.navigateToTestTab();
+    cy.navigateToDebugTab();
+    cy.get('[data-cy-debug="filter-side-drawer"]').should('be.visible');
+    cy.get('[data-cy-debug="tableFilter"]').eq(FILTER_SIDE_DRAWER_NAME_ITEM).invoke('val').should('equal', 'Another simple report');
+    cy.get('[data-cy-active-filter]').should('contain.text', 'Name: Another simple report');
+    cy.checkDebugTableRowsAre(['Another simple report']);
+  });
+
   it('should keep state in separate report tab', () => {
     cy.uploadTwoReportsAndCheckTabs();
     cy.get('[data-cy-debug-tree="expandAll"]').click();

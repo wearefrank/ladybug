@@ -86,7 +86,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (navigation === null) {
       return;
     }
-    const parsedNavigation = this.tabService.keyToNavigation(navigation);
+    const parsedNavigation = this.tabService.getNavigation(navigation);
     if (parsedNavigation.queryParameters === undefined) {
       this.router.navigate(parsedNavigation.path);
     } else {
