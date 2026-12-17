@@ -47,9 +47,9 @@ declare global {
       apiDeleteAllAsTester(storageName: string)
       apiCopyReportToTestTabAsTester(storageName: string, storageId: number): Chainable<number>
       apiSetGeneratorEnabledAsTester(enabled: boolean): Chainable<any>
-      selectTreeNode(path: NodeSelection[]): Cypress.Chainable<any>
+      selectTreeNode(path: NodeSelection[], treeName?: string): Cypress.Chainable<any>
       getChildTreeNodes(): Cypress.Chainable<any>
-      awaitDebugTree(): void
+      awaitDebugTree(treeName?: string): void
       awaitLoadingSpinner(): void
       waitForVideo(): void
       trimmedText(): Chainable<any>
@@ -396,13 +396,28 @@ function normalizeNodeSelection (input: NodeSelection): TextWithSeq {
 //   attributes of the node itself.
 // - data-cy-tree-view-parent=<key of the parent> is on each node except the root.
 // - data-cy-tree-view-text is inside the node and holds its text.
-const DEBUG_TREE = '[data-cy-debug-tree="root"]'
+//
+// A page can have multiple debug trees, each with its own name. Commands that access a
+// debug tree have an optional argument for that name. The default is the name used by
+// pages that show a single report.
+const SINGLE_DEBUG_TREE = 'single'
 const TREE_NODE = '[data-cy-tree-view-node]'
-// The node of the report.
-const TREE_ROOT_NODE = `${DEBUG_TREE} ${TREE_NODE}:not([data-cy-tree-view-parent])`
 
-function treeNodesWithParent (parentKey: string): string {
-  return `${DEBUG_TREE} ${TREE_NODE}[data-cy-tree-view-parent="${CSS.escape(parentKey)}"]`
+function debugTree (treeName: string): string {
+  return `[data-cy-debug-tree="${treeName}"]`
+}
+
+// The node of the report.
+function treeRootNode (treeName: string): string {
+  return `${debugTree(treeName)} ${TREE_NODE}:not([data-cy-tree-view-parent])`
+}
+
+// The direct children of a node. Node keys are only unique within a debug tree, so
+// only search the debug tree that contains the node.
+function childTreeNodes (node: JQuery<HTMLElement>): string {
+  const treeName = node.closest('[data-cy-debug-tree]').attr('data-cy-debug-tree')!
+  const key = node.attr('data-cy-tree-view-node')!
+  return `${debugTree(treeName)} ${TREE_NODE}[data-cy-tree-view-parent="${CSS.escape(key)}"]`
 }
 
 function withText (text: string): string {
@@ -411,9 +426,9 @@ function withText (text: string): string {
 
 // The path starts with the report node. Each next element selects a child of the
 // previously selected node. Yields the selected node, which can be clicked.
-Cypress.Commands.add('selectTreeNode', (path: NodeSelection[]) => {
+Cypress.Commands.add('selectTreeNode', (path: NodeSelection[], treeName: string = SINGLE_DEBUG_TREE) => {
   const head = normalizeNodeSelection(path.shift())
-  cy.inLadybug(`${TREE_ROOT_NODE}${withText(head.text)}`).then((nodes) => {
+  cy.inLadybug(`${treeRootNode(treeName)}${withText(head.text)}`).then((nodes) => {
     const chosen = nodes[head.seq]
     if (path.length === 0) {
       return cy.wrap(chosen)
@@ -425,7 +440,7 @@ Cypress.Commands.add('selectTreeNode', (path: NodeSelection[]) => {
 
 function selectTreeNodeImpl (subject: JQuery<HTMLElement>, path: NodeSelection[]): Cypress.Chainable<any> | void {
   const head = normalizeNodeSelection(path.shift())
-  cy.inLadybug(`${treeNodesWithParent(subject.attr('data-cy-tree-view-node')!)}${withText(head.text)}`)
+  cy.inLadybug(`${childTreeNodes(subject)}${withText(head.text)}`)
     .then((nodes) => {
       const chosen = nodes[head.seq]
       if (path.length === 0) {
@@ -436,7 +451,7 @@ function selectTreeNodeImpl (subject: JQuery<HTMLElement>, path: NodeSelection[]
     })
 }
 
-// [data-cy-debug-tree="root"] is the <app-tree-view> element itself, which is always
+// [data-cy-debug-tree=<name>] is the <app-tree-view> element itself, which is always
 // present once the debug tab is mounted, whether or not a report has been opened yet.
 // So asserting on its presence guards nothing; waiting for the node of the report is
 // what actually guards against querying the tree before it has been built.
@@ -445,13 +460,13 @@ function selectTreeNodeImpl (subject: JQuery<HTMLElement>, path: NodeSelection[]
 // items left over from a previously opened report. If a caller ever needs to await a
 // report being opened while another one is already showing, this guard is not sufficient
 // and would need to check for content specific to the new report instead of mere presence.
-Cypress.Commands.add('awaitDebugTree', () => {
-  cy.inLadybug(TREE_ROOT_NODE).should('have.length.at.least', 1)
+Cypress.Commands.add('awaitDebugTree', (treeName: string = SINGLE_DEBUG_TREE) => {
+  cy.inLadybug(treeRootNode(treeName)).should('have.length.at.least', 1)
 })
 
-// Yields the direct children of the subject, which is a node of the debug tree.
+// Yields the direct children of the subject, which is a node of a debug tree.
 Cypress.Commands.add('getChildTreeNodes', { prevSubject: 'element' }, (node: JQuery<HTMLElement>) => {
-  cy.inLadybug(treeNodesWithParent(node.attr('data-cy-tree-view-node')!))
+  cy.inLadybug(childTreeNodes(node))
 })
 
 Cypress.Commands.add('awaitLoadingSpinner', () => {

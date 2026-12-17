@@ -89,6 +89,7 @@ describe('TreeViewComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(TreeViewComponent);
     commands = new Subject<TreeViewCommand>();
+    fixture.componentRef.setInput('name', 'my-tree');
     fixture.componentRef.setInput('commands', commands);
     emitted = [];
     fixture.componentInstance.nodeSelected.subscribe((key: string) => emitted.push(key));
@@ -262,6 +263,10 @@ describe('TreeViewComponent', () => {
   function iconClasses(key: string): DOMTokenList {
     return (item(key).querySelector('[data-cy-tree-view-type]') as HTMLElement).classList;
   }
+
+  it('has its name in attribute data-cy-debug-tree', () => {
+    expect((fixture.nativeElement as HTMLElement).dataset['cyDebugTree']).toBe('my-tree');
+  });
 
   it('shows nothing before the first command', () => {
     expect(allNodes().length).toBe(0);

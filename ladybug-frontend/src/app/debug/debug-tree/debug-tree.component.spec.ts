@@ -42,6 +42,7 @@ describe('DebugTreeComponent', () => {
 
     fixture = TestBed.createComponent(DebugTreeComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('name', 'my-tree');
     selected = [];
     component.selectReportEvent.subscribe((value) => selected.push(value));
     fixture.detectChanges();
@@ -91,6 +92,10 @@ describe('DebugTreeComponent', () => {
     (node(key).querySelector('[data-cy-tree-view-select]') as HTMLElement).click();
     fixture.detectChanges();
   }
+
+  it('passes its name to its tree view', () => {
+    expect(element('app-tree-view')!.dataset['cyDebugTree']).toBe('my-tree');
+  });
 
   it('shows no buttons before a report is added', () => {
     expect(element('[data-cy-debug-tree="buttons"]')).toBeNull();
