@@ -1,6 +1,7 @@
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ToastService } from '../shared/services/toast.service';
 import { HttpService } from '../shared/services/http.service';
+import { GlobalDataService } from '../shared/services/global-data.service';
 import { View } from '../shared/interfaces/view';
 import { catchError, Subscription } from 'rxjs';
 import { ErrorHandling } from '../shared/classes/error-handling.service';
@@ -23,6 +24,7 @@ export class DebugComponent implements OnInit, OnDestroy {
   views?: View[];
 
   private httpService = inject(HttpService);
+  private globalDataService = inject(GlobalDataService);
   private toastService = inject(ToastService);
   private errorHandler = inject(ErrorHandling);
   private tabService = inject(TabService);
@@ -44,7 +46,13 @@ export class DebugComponent implements OnInit, OnDestroy {
         }
       }),
     );
-    this.retrieveViews();
+    this.subscriptions.add(
+      this.globalDataService.ready$.subscribe((ready) => {
+        if (ready) {
+          this.initializeViews();
+        }
+      }),
+    );
   }
 
   ngOnDestroy(): void {
@@ -58,18 +66,11 @@ export class DebugComponent implements OnInit, OnDestroy {
     this.treeState.changeView(view);
   }
 
-  private retrieveViews(): void {
-    this.httpService
-      .getViews()
-      .pipe(catchError(this.errorHandler.handleError()))
-      .subscribe({
-        next: (views: View[]) => {
-          this.views = views;
-          if (!this.currentView) {
-            this.onViewChange(this.views.find((v: View) => v.defaultView)!);
-          }
-        },
-      });
+  private initializeViews(): void {
+    this.views = this.globalDataService.getViews();
+    if (!this.currentView) {
+      this.onViewChange(this.views.find((v: View) => v.defaultView)!);
+    }
   }
 
   private retrieveErrorsAndWarnings(): void {

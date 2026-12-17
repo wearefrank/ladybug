@@ -196,6 +196,16 @@ public class TestToolApi {
 		return ResponseEntity.ok(delegate.getPossibleLinkMethods());
 	}
 
+	/**
+	 * @return Response containing the text of the custom report action button as plain text. The response is empty
+	 *         if there is no custom report action.
+	 */
+	@GetMapping(value = "/custom-report-action-button-text", produces = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8")
+	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
+	public ResponseEntity<?> getCustomReportActionButtonText() {
+		return ResponseEntity.ok(delegate.getCustomReportActionButtonText());
+	}
+
 	@GetMapping(value = "/version", produces = MediaType.APPLICATION_JSON_VALUE)
 	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
 	public ResponseEntity<?> getVersion() {

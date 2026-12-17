@@ -4,7 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { CompareComponent } from './compare/compare.component';
 import { TestComponent } from './test/test.component';
 import { TabService } from './shared/services/tab.service';
-import { AppVariablesService } from './shared/services/app.variables.service';
+import { GlobalDataService } from './shared/services/global-data.service';
 import { catchError, Subscription } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { KEY_COMPARE, KEY_REPORT, Tab } from './shared/interfaces/tab';
@@ -41,14 +41,14 @@ export class AppComponent implements OnInit, OnDestroy {
   private httpService = inject(HttpService);
   private errorHandler = inject(ErrorHandling);
   private versionService = inject(VersionService);
-  private appVariablesService = inject(AppVariablesService);
+  private globalDataService = inject(GlobalDataService);
   private cdr = inject(ChangeDetectorRef);
 
   ngOnInit(): void {
     this.fetchAndSetVersion();
     this.subscribeToServices();
     this.getStubStrategies();
-    this.appVariablesService.fetchCustomReportActionButtonText();
+    this.globalDataService.fetchAll();
     this.setupPostMessageBridge();
     this.tabs = this.tabService.getTabs();
   }

@@ -43,10 +43,10 @@
             Compare
           </button>
         }
-        @if (appVariablesService.getVariable('customReportActionButtonText') !== null) {
-          <button data-cy-test="customReportAction" class="btn btn-info" [title]="appVariablesService.getVariable('customReportActionButtonText')"
+        @if (globalDataService.getCustomReportActionButtonText()) {
+          <button data-cy-test="customReportAction" class="btn btn-info" [title]="globalDataService.getCustomReportActionButtonText()"
                     (click)="processCustomReportAction()">
-              {{ appVariablesService.getVariable('customReportActionButtonText') }}
+              {{ globalDataService.getCustomReportActionButtonText() }}
           </button>
         }
       </section>

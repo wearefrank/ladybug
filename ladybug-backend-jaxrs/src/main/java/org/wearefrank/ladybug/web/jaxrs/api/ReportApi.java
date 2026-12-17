@@ -472,11 +472,4 @@ public class ReportApi extends ApiBase {
 			return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(e.getMessage()).build();
 		}
 	}
-
-	@GET
-	@Path("/variables")
-	@Produces(MediaType.APPLICATION_JSON)
-	public Response fetchVariables() {
-		return Response.ok(delegate.fetchVariables()).build();
-	}
 }

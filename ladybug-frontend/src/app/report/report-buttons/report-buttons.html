@@ -84,10 +84,10 @@
           <label for="metadata">metadata</label>
         </div>
       }
-      @if (appVariablesService.getVariable('customReportActionButtonText') !== null) {
-        <button data-cy-report-buttons="customReportAction" class="btn btn-info" [title]="appVariablesService.getVariable('customReportActionButtonText')"
+      @if (globalDataService.getCustomReportActionButtonText()) {
+        <button data-cy-report-buttons="customReportAction" class="btn btn-info" [title]="globalDataService.getCustomReportActionButtonText()"
             (click)="processCustomReportAction()">
-          {{ appVariablesService.getVariable("customReportActionButtonText") }}
+          {{ globalDataService.getCustomReportActionButtonText() }}
       </button>
       }
       <div>

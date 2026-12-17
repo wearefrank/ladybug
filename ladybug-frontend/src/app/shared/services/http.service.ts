@@ -287,6 +287,16 @@ export class HttpService {
     });
   }
 
+  getLinkMethods(): Observable<string[]> {
+    return this.http.get<string[]>('api/testtool/link-methods');
+  }
+
+  getCustomReportActionButtonText(): Observable<string | null> {
+    return this.http.get('api/testtool/custom-report-action-button-text', {
+      responseType: 'text',
+    });
+  }
+
   getVersion(): Observable<string> {
     return this.http.get('api/testtool/version', {
       responseType: 'text',
