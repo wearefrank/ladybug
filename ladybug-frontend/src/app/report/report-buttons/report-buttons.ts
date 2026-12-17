@@ -3,7 +3,7 @@ import { Observable, Subscription } from 'rxjs';
 import { StubStrategy } from '../../shared/enums/stub-strategy';
 import { FormsModule } from '@angular/forms';
 import { TestResult } from '../../shared/interfaces/test-result';
-import { AppVariablesService } from '../../shared/services/app.variables.service';
+import { GlobalDataService } from '../../shared/services/global-data.service';
 import { ClientSettingsService } from '../../shared/services/client.settings.service';
 import {
   NgbDropdown,
@@ -63,7 +63,7 @@ export class ReportButtons implements OnInit, OnDestroy {
   protected rerunResult?: TestResult;
   protected metadataTableVisible = false;
   protected messageContextTableVisible = false;
-  protected appVariablesService = inject(AppVariablesService);
+  protected globalDataService = inject(GlobalDataService);
   private clientSettingsService = inject(ClientSettingsService);
   private ngZone = inject(NgZone);
   private subscriptions = new Subscription();

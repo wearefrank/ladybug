@@ -416,11 +416,5 @@ public class ReportApi {
 			return ResponseEntity.internalServerError().body(e.getMessage());
 		}
 	}
-
-	@GetMapping(value = "/variables", produces = MediaType.APPLICATION_JSON_VALUE)
-	@RolesAllowed({"IbisObserver", "IbisDataAdmin", "IbisAdmin", "IbisTester"})
-	public ResponseEntity<?> fetchVariables() {
-		return ResponseEntity.ok(delegate.fetchVariables());
-	}
 }
 

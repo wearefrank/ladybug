@@ -190,6 +190,27 @@ public class TestToolApi extends ApiBase {
 		return Response.ok(delegate.getPossibleStubStrategies()).build();
 	}
 
+	/**
+	 * @return Response containing the possible values of query parameter linkMethod of the API call that compares two reports.
+	 */
+	@GET
+	@Path("/link-methods")
+	@Produces(MediaType.APPLICATION_JSON)
+	public Response getPossibleLinkMethods() {
+		return Response.ok(delegate.getPossibleLinkMethods()).build();
+	}
+
+	/**
+	 * @return Response containing the text of the custom report action button as plain text. The response is empty
+	 *         if there is no custom report action.
+	 */
+	@GET
+	@Path("/custom-report-action-button-text")
+	@Produces(MediaType.TEXT_PLAIN + ";charset=UTF-8")
+	public Response getCustomReportActionButtonText() {
+		return Response.ok(delegate.getCustomReportActionButtonText()).build();
+	}
+
 	@GET
 	@Path("/version")
 	@Consumes(MediaType.APPLICATION_JSON)

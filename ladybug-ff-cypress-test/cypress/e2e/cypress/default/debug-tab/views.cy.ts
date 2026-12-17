@@ -109,7 +109,7 @@ function openReportInView (view: string, reportName: string): void {
 }
 
 function tree (): Cypress.Chainable<any> {
-  return cy.inLadybug('[data-cy-debug-tree="root"]')
+  return cy.inLadybug('[data-cy-debug-tree="single"]')
 }
 
 // Report node -> start checkpoint -> end checkpoint. The end checkpoint of the

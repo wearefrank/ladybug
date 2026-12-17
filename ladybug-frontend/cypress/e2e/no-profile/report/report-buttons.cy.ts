@@ -68,11 +68,11 @@ describe('Report buttons', () => {
       .should('contain.text', '3').click();
     checkNoCheckpointIds();
     cy.get('[data-cy-debug-tree="toggleShowCheckpointId"]').click();
-    cy.get('[data-cy-debug-tree="root"]')
+    cy.get('[data-cy-debug-tree="single"]')
       .find(`[data-cy-tree-view-text]:eq(0)`)
       .contains('Simple report (3)');
     for(const nodeIndex of [1, 2]) {
-      cy.get('[data-cy-debug-tree="root"]')
+      cy.get('[data-cy-debug-tree="single"]')
         .find(`[data-cy-tree-view-text]:eq(${nodeIndex})`)
         // We test the exact checkpoint id-s. These are deterministic.
         // This check makes sure that the storage id and the checkpoint
@@ -112,7 +112,7 @@ describe('Report buttons', () => {
 
 function checkNoCheckpointIds() {
   for(const nodeIndex of [0, 1, 2]) {
-    cy.get('[data-cy-debug-tree="root"]')
+    cy.get('[data-cy-debug-tree="single"]')
       .find(`[data-cy-tree-view-text]:eq(${nodeIndex})`)
       .invoke('text')
       .should('contain', 'Simple report')

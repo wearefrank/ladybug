@@ -7,7 +7,7 @@ import { catchError, Subscription } from 'rxjs';
 import { Report } from '../shared/interfaces/report';
 import { HelperService } from '../shared/services/helper.service';
 import { ToastService } from '../shared/services/toast.service';
-import { AppVariablesService } from '../shared/services/app.variables.service';
+import { GlobalDataService } from '../shared/services/global-data.service';
 import { UpdatePathSettings } from '../shared/interfaces/update-path-settings';
 import { TestFolderTreeComponent } from './test-folder-tree/test-folder-tree.component';
 import { FormsModule, NgModel, ReactiveFormsModule } from '@angular/forms';
@@ -61,7 +61,7 @@ export class TestComponent implements OnInit, OnDestroy {
   protected childrenLoaded = false;
 
   protected testReportsService = inject(TestReportsService);
-  protected appVariablesService = inject(AppVariablesService);
+  protected globalDataService = inject(GlobalDataService);
   protected settingsService = inject(SettingsService);
   protected clientSettingsService = inject(ClientSettingsService);
   protected currentUploadFile = '';

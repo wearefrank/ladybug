@@ -27,4 +27,4 @@
 <!-- Always present, also when there is no report, so that the tree view
      does not miss commands. Without a report it shows nothing. -->
 <!-- The tree view has its own scrollbar, see debug-tree.component.css. -->
-<app-tree-view data-cy-debug-tree="root" class="m-1" [commands]="commands" (nodeSelected)="emitNodeSelected($event)" />
+<app-tree-view [name]="name" class="m-1" [commands]="commands" (nodeSelected)="emitNodeSelected($event)" />

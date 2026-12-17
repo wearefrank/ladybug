@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Subject } from 'rxjs';
 import { HierarchicalReport, HierarchicalCheckpoint } from '../../shared/interfaces/hierarchical-report';
 import { TreeViewCommand, TreeViewComponent } from '../../shared/components/tree-view/tree-view.component';
@@ -12,6 +12,9 @@ import { keyOf, REPORT_KEY, ReportTransformer } from './report-transformer';
   imports: [TreeViewComponent],
 })
 export class DebugTreeComponent {
+  // Distinguishes the debug trees on a page. It is passed to the tree view, see
+  // TreeViewComponent. Pages that show a single report use the name 'single'.
+  @Input({ required: true }) name!: string;
   @Output() selectReportEvent = new EventEmitter<HierarchicalReport | HierarchicalCheckpoint>();
 
   protected commands = new Subject<TreeViewCommand>();

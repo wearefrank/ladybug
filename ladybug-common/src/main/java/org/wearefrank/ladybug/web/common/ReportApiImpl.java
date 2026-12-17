@@ -700,11 +700,4 @@ public class ReportApiImpl {
 		log.debug("Leave ReportApiImpl.processCustomReportAction()");
 		return response;
 	}
-
-	public Map<String, String> fetchVariables() {
-		Map<String, String> variables = new HashMap<>();
-		String buttonText = (customReportAction.orElse(null) != null) ? customReportAction.get().getButtonText() : null;
-		variables.put("customReportActionButtonText", buttonText);
-		return variables;
-	}
 }

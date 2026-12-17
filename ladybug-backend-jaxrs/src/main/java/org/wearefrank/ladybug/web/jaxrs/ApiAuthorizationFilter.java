@@ -98,7 +98,6 @@ public class ApiAuthorizationFilter implements ContainerRequestFilter {
 		// stored by ladybug by default.
 		addConfigurationPart("GET/"  + Constants.LADYBUG_API_PATH + "/testtool.*$", observerRoles);
 		addConfigurationPart("POST/" + Constants.LADYBUG_API_PATH + "/testtool/transformation$", observerRoles);
-		addConfigurationPart("GET/"  + Constants.LADYBUG_API_PATH + "/report/variables$", observerRoles);
 		addConfigurationPart("POST/" + Constants.LADYBUG_API_PATH + "/report/customreportaction$", observerRoles);
 		addConfigurationPart("PUT/"  + Constants.LADYBUG_API_PATH + "/testtool/node-link-strategy$", observerRoles);
 		addConfigurationPart("GET/"  + Constants.LADYBUG_API_PATH + "/metadata/.*$", observerRoles);

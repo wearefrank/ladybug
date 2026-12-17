@@ -8,7 +8,7 @@ import { catchError, Subscription } from 'rxjs';
 import { Report } from '../../shared/interfaces/report';
 import { ToastService } from '../../shared/services/toast.service';
 import { TabService } from '../../shared/services/tab.service';
-import { AppVariablesService } from '../../shared/services/app.variables.service';
+import { GlobalDataService } from '../../shared/services/global-data.service';
 import { FilterService } from '../../shared/services/filter.service';
 import { ActiveFiltersComponent } from '../active-filters/active-filters.component';
 import { FormControl, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
@@ -82,7 +82,7 @@ export class DebugTableWithControlsComponent implements OnInit, OnDestroy {
   protected estimatedMemoryUsage = '';
   protected reportsInProgressThreshold?: number;
   protected openInProgress: FormControl = new FormControl(1, this.defaultReportInProgressValidators);
-  protected appVariablesService = inject(AppVariablesService);
+  protected globalDataService = inject(GlobalDataService);
   protected currentUploadFile = '';
 
   protected treeState = inject(DebugTreeStateService);

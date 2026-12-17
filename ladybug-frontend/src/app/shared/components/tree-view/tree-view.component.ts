@@ -441,9 +441,16 @@ class StateInitializedBuilder {
   // which some browsers do and others do not. Keeping the selected node in
   // place is done by this component, see ScrollBox, the same way in every
   // browser.
-  host: { class: 'pb-5', style: 'display: block; overflow: auto; overflow-anchor: none' },
+  host: {
+    class: 'pb-5',
+    style: 'display: block; overflow: auto; overflow-anchor: none',
+    '[attr.data-cy-debug-tree]': 'name',
+  },
 })
 export class TreeViewComponent implements OnChanges, OnDestroy {
+  // Distinguishes the tree views on a page. Tests find the tree view by this
+  // name, which is the value of attribute data-cy-debug-tree.
+  @Input({ required: true }) name!: string;
   @Input({ required: true }) commands!: Observable<TreeViewCommand>;
   // Emits the key of the selected node, both when the user selects a node
   // and after commands 'new' and 'update'.

@@ -1,4 +1,4 @@
-const DEBUG_TREE = '[data-cy-debug-tree="root"]';
+const DEBUG_TREE = '[data-cy-debug-tree="single"]';
 const VISIBLE_CHECKPOINT = 'This checkpoint should be visible';
 const HIDDEN_CHECKPOINT = 'Hide this checkpoint';
 // Where the selected checkpoint is put, in pixels below the top of the

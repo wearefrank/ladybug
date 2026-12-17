@@ -20,7 +20,11 @@ import { Interception } from 'cypress/types/net-stubbing';
 // children of the node, so searching inside it only finds the node's own
 // attributes. The structure of the tree is given by attribute
 // data-cy-tree-view-parent.
-const DEBUG_TREE = '[data-cy-debug-tree="root"]';
+//
+// A page can have multiple debug trees, each with its own name. Commands that
+// access a debug tree have an optional argument for that name. The default is
+// the name used by pages that show a single report.
+const SINGLE_DEBUG_TREE = 'single';
 const TREE_NODE = '[data-cy-tree-view-node]';
 const TREE_ROOT_NODE = `${TREE_NODE}:not([data-cy-tree-view-parent])`;
 const TREE_NODE_TEXT = '[data-cy-tree-view-text]';
@@ -29,6 +33,16 @@ const TREE_NODE_EXPANSION_TOGGLE = '[data-cy-tree-view-expansion-toggle]';
 const TREE_NODE_SELECTED = 'data-cy-tree-view-selected';
 const TREE_NODE_EXPANDED = 'data-cy-tree-view-expanded';
 const TREE_NODE_COLLAPSED = 'data-cy-tree-view-collapsed';
+
+function debugTree(treeName: string): string {
+  return `[data-cy-debug-tree="${treeName}"]`;
+}
+
+// Node keys are only unique within a debug tree, so look up related nodes
+// within the debug tree that contains the node.
+function debugTreeNameOf(node: HTMLElement): string {
+  return node.closest('[data-cy-debug-tree]')!.getAttribute('data-cy-debug-tree')!;
+}
 
 function treeNodeWithKey(key: string): string {
   return `[data-cy-tree-view-node="${CSS.escape(key)}"]`;
@@ -40,7 +54,7 @@ function treeNodesWithParent(key: string): string {
 
 // A node is shown when all its ancestors are expanded.
 function isShownTreeNode(node: HTMLElement): boolean {
-  const tree = node.closest(DEBUG_TREE)!;
+  const tree = node.closest('[data-cy-debug-tree]')!;
   for (let parentKey = node.getAttribute('data-cy-tree-view-parent'); parentKey !== null; ) {
     const parent = tree.querySelector(treeNodeWithKey(parentKey))!;
     if (!parent.hasAttribute(TREE_NODE_EXPANDED)) {
@@ -128,27 +142,27 @@ declare global {
         aliasSuffix: string,
       ): Chainable;
 
-      clickRootNodeInFileTree(): Chainable;
+      clickRootNodeInFileTree(treeName?: string): Chainable;
 
       clickEndCheckpointOfThreeNodeReport(): Chainable;
 
-      getRootNodeOfDebugTree(): Chainable;
+      getRootNodeOfDebugTree(treeName?: string): Chainable;
 
       getChildNodesInDebugTree(): Chainable;
 
-      getShownNodesOfReportTreeWithText(text: string): Chainable;
+      getShownNodesOfReportTreeWithText(text: string, treeName?: string): Chainable;
 
       selectTreeNode(): Chainable;
 
-      checkShownNodeWithTextSelected(reportName: string, index: number, selected: boolean): Chainable;
+      checkShownNodeWithTextSelected(reportName: string, index: number, selected: boolean, treeName?: string): Chainable;
 
-      collapseNode(text: string, index: number):Chainable;
+      collapseNode(text: string, index: number, treeName?: string): Chainable;
 
-      expandNode(text: string, index: number): Chainable;
+      expandNode(text: string, index: number, treeName?: string): Chainable;
 
       clickRowInTable(index: number): Chainable;
 
-      checkFileTreeLength(length: number): Chainable;
+      checkFileTreeLength(length: number, treeName?: string): Chainable;
 
       closeDebugTree(): Chainable;
 
@@ -483,7 +497,7 @@ Cypress.Commands.add(
   'debugTreeGuardedCopyReport' as keyof Chainable,
   (reportName: string, numExpandedNodes: number, aliasSuffix: string): void => {
     const alias = `debugTreeGuardedCopyReport_${aliasSuffix}`;
-    cy.get(DEBUG_TREE)
+    cy.get(debugTree(SINGLE_DEBUG_TREE))
       .find(`${TREE_NODE_TEXT}:contains(${reportName})`)
       .should('have.length', numExpandedNodes);
     cy.intercept({
@@ -503,9 +517,9 @@ Cypress.Commands.add(
   },
 );
 
-Cypress.Commands.add('clickRootNodeInFileTree' as keyof Chainable, (): void => {
+Cypress.Commands.add('clickRootNodeInFileTree' as keyof Chainable, (treeName: string = SINGLE_DEBUG_TREE): void => {
   cy.wait(200);
-  cy.getRootNodeOfDebugTree().selectTreeNode();
+  cy.getRootNodeOfDebugTree(treeName).selectTreeNode();
 });
 
 // The report node has one child, the startpoint. The end checkpoint is
@@ -520,23 +534,23 @@ Cypress.Commands.add('clickEndCheckpointOfThreeNodeReport' as keyof Chainable, (
 });
 
 // The node of the report, the root of the debug tree.
-Cypress.Commands.add('getRootNodeOfDebugTree' as keyof Chainable, (): void => {
-  cy.get(DEBUG_TREE).find(TREE_ROOT_NODE).should('have.length', 1);
+Cypress.Commands.add('getRootNodeOfDebugTree' as keyof Chainable, (treeName: string = SINGLE_DEBUG_TREE): void => {
+  cy.get(debugTree(treeName)).find(TREE_ROOT_NODE).should('have.length', 1);
 });
 
-// The direct children of the subject, which is a node of the debug tree.
+// The direct children of the subject, which is a node of a debug tree.
 Cypress.Commands.add(
   'getChildNodesInDebugTree' as keyof Chainable,
   { prevSubject: 'element' },
   (node: JQueryWithSelector<HTMLElement>): void => {
-    cy.get(DEBUG_TREE).find(treeNodesWithParent(node.attr('data-cy-tree-view-node')!));
+    cy.get(debugTree(debugTreeNameOf(node[0]))).find(treeNodesWithParent(node.attr('data-cy-tree-view-node')!));
   },
 );
 
 // Returns the shown nodes whose text contains the argument, in the order in
 // which they are shown. A node is shown when all its ancestors are expanded.
-Cypress.Commands.add('getShownNodesOfReportTreeWithText' as keyof Chainable, (text: string): void => {
-  cy.get(DEBUG_TREE)
+Cypress.Commands.add('getShownNodesOfReportTreeWithText' as keyof Chainable, (text: string, treeName: string = SINGLE_DEBUG_TREE): void => {
+  cy.get(debugTree(treeName))
     .find(TREE_NODE)
     .filter((_, node) => isShownTreeNode(node) && treeNodeTextContains(node, text));
 });
@@ -550,25 +564,25 @@ Cypress.Commands.add(
   },
 );
 
-Cypress.Commands.add('checkShownNodeWithTextSelected' as keyof Chainable, (reportName: string, index: number, selected: boolean): void => {
+Cypress.Commands.add('checkShownNodeWithTextSelected' as keyof Chainable, (reportName: string, index: number, selected: boolean, treeName: string = SINGLE_DEBUG_TREE): void => {
   const predicate: string = selected === true ? 'have.attr' : 'not.have.attr';
-  cy.getShownNodesOfReportTreeWithText(reportName).eq(index).should(predicate, TREE_NODE_SELECTED);
+  cy.getShownNodesOfReportTreeWithText(reportName, treeName).eq(index).should(predicate, TREE_NODE_SELECTED);
 })
 
-Cypress.Commands.add('collapseNode' as keyof Chainable, (text, index): void => {
+Cypress.Commands.add('collapseNode' as keyof Chainable, (text: string, index: number, treeName: string = SINGLE_DEBUG_TREE): void => {
   // Separate step, because have.attr changes the subject to the attribute value.
-  cy.getShownNodesOfReportTreeWithText(text).eq(index).should('have.attr', TREE_NODE_EXPANDED);
-  cy.getShownNodesOfReportTreeWithText(text)
+  cy.getShownNodesOfReportTreeWithText(text, treeName).eq(index).should('have.attr', TREE_NODE_EXPANDED);
+  cy.getShownNodesOfReportTreeWithText(text, treeName)
     .eq(index)
     .find(TREE_NODE_EXPANSION_TOGGLE)
     .should('have.length', 1)
     .click();
 })
 
-Cypress.Commands.add('expandNode' as keyof Chainable, (text, index): void => {
+Cypress.Commands.add('expandNode' as keyof Chainable, (text: string, index: number, treeName: string = SINGLE_DEBUG_TREE): void => {
   // Separate step, because have.attr changes the subject to the attribute value.
-  cy.getShownNodesOfReportTreeWithText(text).eq(index).should('have.attr', TREE_NODE_COLLAPSED);
-  cy.getShownNodesOfReportTreeWithText(text)
+  cy.getShownNodesOfReportTreeWithText(text, treeName).eq(index).should('have.attr', TREE_NODE_COLLAPSED);
+  cy.getShownNodesOfReportTreeWithText(text, treeName)
     .eq(index)
     .find(TREE_NODE_EXPANSION_TOGGLE)
     .should('have.length', 1)
@@ -584,9 +598,9 @@ Cypress.Commands.add(
 
 Cypress.Commands.add(
   'checkFileTreeLength' as keyof Chainable,
-  (length: number): void => {
-    // The debug tree has at most one root: the open report.
-    cy.get(DEBUG_TREE).find(TREE_ROOT_NODE).should('have.length', length);
+  (length: number, treeName: string = SINGLE_DEBUG_TREE): void => {
+    // A debug tree has at most one root: the open report.
+    cy.get(debugTree(treeName)).find(TREE_ROOT_NODE).should('have.length', length);
   },
 );
 
@@ -601,7 +615,7 @@ Cypress.Commands.add(
     const attemptClose = (attemptsLeft: number): void => {
       cy.get('[data-cy-debug-tree="close"]').click();
       cy.get('body').then(($body) => {
-        const stillOpen = $body.find(`${DEBUG_TREE} ${TREE_ROOT_NODE}`).length > 0;
+        const stillOpen = $body.find(`${debugTree(SINGLE_DEBUG_TREE)} ${TREE_ROOT_NODE}`).length > 0;
         if (stillOpen && attemptsLeft > 1) {
           attemptClose(attemptsLeft - 1);
         } else if (stillOpen) {

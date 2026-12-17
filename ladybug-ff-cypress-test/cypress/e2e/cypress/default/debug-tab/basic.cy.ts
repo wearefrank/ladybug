@@ -57,7 +57,7 @@ describe('Basic tests', () => {
     cy.apiDeleteAll('Test')
     cy.visit('')
     cy.createReportAndOpen('Example1a', 'Adapter1a', 'xxx');
-    cy.inLadybug('[data-cy-debug-tree="root"]')
+    cy.inLadybug('[data-cy-debug-tree="single"]')
       .should('have.length.at.least', 1)
       .contains('Pipeline Example1a/Adapter1a').within(_ => {
         cy.contains('Pipeline Example1a/Adapter1a').click()

@@ -22,9 +22,11 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.wearefrank.ladybug.LinkMethodType;
 import org.wearefrank.ladybug.MetadataExtractor;
 import org.wearefrank.ladybug.Report;
 import org.wearefrank.ladybug.TestTool;
+import org.wearefrank.ladybug.extensions.CustomReportAction;
 import org.wearefrank.ladybug.filter.View;
 import org.wearefrank.ladybug.filter.Views;
 import org.wearefrank.ladybug.storage.CrudStorage;
@@ -35,6 +37,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import lombok.extern.slf4j.Slf4j;
 import org.wearefrank.ladybug.web.common.shownreport.ShownReport;
@@ -52,6 +55,7 @@ public class TestToolApiImpl implements InitializingBean {
 	private @Setter @Inject @Autowired ReportXmlTransformer reportXmlTransformer;
 	private @Setter @Inject @Autowired ShownReportBuilder shownReportBuilder;
 	private @Setter @Inject @Autowired Views views;
+	private @Setter @Inject @Autowired Optional<CustomReportAction> customReportAction;
 
 	@Value("${ladybug.ui.test.mode:DEFAULT}")
 	private TestToolInfoResponse.UI_TEST_MODE uiTestMode;
@@ -194,6 +198,21 @@ public class TestToolApiImpl implements InitializingBean {
 
 	public List<String> getPossibleStubStrategies() {
 		return testTool.getStubStrategies();
+	}
+
+	/**
+	 * @return The allowed values of argument <code>linkMethodName</code> of {@link ReportApiImpl#compareReports}.
+	 *         These are the names of the enum values, not the display texts returned by {@link TestTool#getLinkMethods()}.
+	 */
+	public List<String> getPossibleLinkMethods() {
+		return Arrays.stream(LinkMethodType.values()).map(LinkMethodType::name).toList();
+	}
+
+	/**
+	 * @return The text of the button for the custom report action, or null if there is no custom report action.
+	 */
+	public String getCustomReportActionButtonText() {
+		return customReportAction.map(CustomReportAction::getButtonText).orElse(null);
 	}
 
 	public String getVersion() {

@@ -33,7 +33,7 @@ describe('dtap.stage=PRD', () => {
         cy.inLadybug('[data-cy-debug="tableRow"]')
           .find('td:nth-child(2)')
           .click()
-        cy.inLadybug('[data-cy-debug-tree="root"]')
+        cy.inLadybug('[data-cy-debug-tree="single"]')
           .should('have.length.at.least', 1)
           .contains('Pipeline Example1a/Adapter1a').within(_ => {
             cy.contains('Pipeline Example1a/Adapter1a').click()
@@ -53,7 +53,7 @@ describe('dtap.stage=PRD', () => {
       cy.inLadybug('[data-cy-debug="tableRow"]')
         .find('td:nth-child(2)')
         .click()
-      cy.inLadybug('[data-cy-debug-tree="root"]')
+      cy.inLadybug('[data-cy-debug-tree="single"]')
         .should('have.length.at.least', 1)
         .contains('Pipeline Example1a/Adapter1a').within(_ => {
           cy.contains('Pipeline Example1a/Adapter1a').click()
