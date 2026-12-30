@@ -72,7 +72,7 @@ public class DbmsSupport {
 		if (limit > -1 && "Microsoft SQL Server".equals(commonDatabaseName) && offset <= 0) {
 			args.add(limit);
 			argTypes.add(Types.INTEGER);
-			return " top(" + limit + ")";
+			return " top(?)";
 		}
 		return "";
 	}
